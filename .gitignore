@@ -9,6 +9,7 @@ scripts/teleai_config.json
 *.miora
 atlas/_preview_v6/
 atlas/bg-v6/
+atlas/bg-clean/
 cosmos/ai-raw/
 cosmos/bg-raw/
 cosmos/web-raw/

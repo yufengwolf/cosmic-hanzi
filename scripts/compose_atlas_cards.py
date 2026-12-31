@@ -17,11 +17,38 @@ from PIL import Image, ImageEnhance
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV = ROOT / "scripts/atlas-roster.csv"
-BG_DIR = ROOT / "atlas/bg-v6"
+BG_DIR = ROOT / "atlas/bg-clean"
 PREVIEW = ROOT / "atlas/_preview_v6"
 BRIGHT = Path(r"C:\Users\99432\code\WorkBuddy_workspace\mkdocs-blog\docs\data\catalog-bright.json")
 W, H = 768, 1024
 SPEC_GROUPS = "OBAFGKM"
+
+# 目视剔除：蓝色冰晶尖刺环、同心靶环、中心白洞等非真实恒星图案
+BAD_BODY_FILES = {
+    "star__40_eridani_c.webp", "star__asterope.webp", "star__azelfafage.webp",
+    "star__bharani.webp", "star__celaeno.webp", "star__cervantes.webp",
+    "star__elkurud.webp", "star__epsilon_lyrae_a1.webp", "star__epsilon_lyrae_a2.webp",
+    "star__epsilon_lyrae_b1.webp", "star__epsilon_lyrae_b2.webp", "star__fulu.webp",
+    "star__iklil.webp", "star__kepler_16_b.webp", "star__maia.webp",
+    "star__meridiana.webp", "star__merope.webp", "star__mesarthim.webp",
+    "star__pleione.webp", "star__rukbat.webp", "star__sualocin.webp",
+    "star__wurren.webp",
+    # 多星系统组件被 AI 画成同心靶环
+    "star__capella_aa.webp", "star__capella_ab.webp", "star__capella_ba.webp",
+    "star__capella_bb.webp", "star__castor_a1.webp", "star__castor_a2.webp",
+    "star__castor_b1.webp", "star__castor_b2.webp", "star__castor_c1.webp",
+    "star__castor_c2.webp",
+    "star__aladfar.webp", "star__aldulfin.webp", "star__alruba.webp",
+    "star__alsciaukat.webp", "star__alshat.webp", "star__alya.webp",
+    "star__arkab_prior.webp", "star__atik.webp", "star__bunda.webp",
+    "star__cujam.webp", "star__electra.webp", "star__elgafar.webp",
+    "star__fumalsamakah.webp", "star__ginan.webp", "star__gudja.webp",
+    "star__kang.webp", "star__kepler_16_a.webp", "star__meleph.webp",
+    "star__misam.webp", "star__muliphein.webp", "star__piautos.webp",
+    "star__polaris_australis.webp", "star__sadachbia.webp", "star__salm.webp",
+    "star__taygeta.webp", "star__thuban.webp", "star__xuange.webp",
+    "star__yildun.webp", "star__zaniah.webp", "star__zibal.webp",
+}
 
 
 def h32(s: str) -> int:
@@ -69,7 +96,7 @@ def load_bodies(bright_by_proper: dict) -> dict[str, list[Path]]:
         if r["category"] != "star" or any(k in r["subtype"] for k in BAD_BODY):
             continue
         p = ROOT / "atlas/raw-ai" / (r["id"].replace(":", "__") + ".webp")
-        if not p.exists():
+        if not p.exists() or p.name in BAD_BODY_FILES:
             continue
         with Image.open(p) as im:
             if im.size != (1104, 1472):
@@ -149,17 +176,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="小样张数（0=全量）")
     ap.add_argument("--preview", action="store_true", help="输出到 atlas/_preview_v6/")
+    ap.add_argument("--bg-dir", type=Path, default=BG_DIR, help="合成背景目录")
+    ap.add_argument("--force", action="store_true", help="重合成已有卡图")
+    ap.add_argument("--only-synthesized", action="store_true",
+                    help="仅处理 atlas/raw-ai 无原图的合成卡")
+    ap.add_argument("--only-direct-ai", action="store_true",
+                    help="仅处理 atlas/raw-ai 有原图的直接 AI 恒星卡")
     args = ap.parse_args()
 
     bright = json.loads(BRIGHT.read_text(encoding="utf8"))["stars"]
     bright_by_proper = {s["proper"].lower(): s for s in bright if s.get("proper")}
     pools = load_bodies(bright_by_proper)
-    bgs = [p for p in sorted(BG_DIR.glob("bg_*.webp")) if is_clean_frame(p)]
-    assert bgs, "缺少 atlas/bg-v6/ 合格背景素材"
+    bgs = [p for p in sorted(args.bg_dir.glob("bg_*.webp")) if is_clean_frame(p)]
+    assert bgs, f"缺少 {args.bg_dir} 合格背景素材"
     print("body pools:", {k: len(v) for k, v in pools.items()}, "backgrounds:", len(bgs))
 
     rows = list(csv.DictReader(CSV.open(encoding="utf-8-sig", newline="")))
-    todo = [r for r in rows if not (ROOT / r["big"]).exists()]
+    todo = [r for r in rows if args.force or not (ROOT / r["big"]).exists()]
+    raw_of = lambda r: ROOT / "atlas/raw-ai" / (r["id"].replace(":", "__") + ".webp")
+    if args.only_synthesized:
+        todo = [r for r in todo if not raw_of(r).exists()]
+    elif args.only_direct_ai:
+        todo = [r for r in todo if raw_of(r).exists()]
     # 只有恒星用合成；其余类别若缺图则报错提示
     other = [r for r in todo if r["category"] != "star"]
     if other:

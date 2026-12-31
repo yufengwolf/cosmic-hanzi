@@ -17,7 +17,8 @@ SKIP_DIRS = {"scripts", ".git", "audio", "forms", "tts"}
 SKIP_FILES = {"sw.js", "start-local.mjs", "README.md"}
 SKIP_PREFIX = ("cosmos/nasa/", "cosmos/ai-raw/", "cosmos/web-raw/", "cosmos/blackholes/",
                "cosmos/cluster-raw/", "cosmos/bg-raw/", "cosmos/real-polished/",
-               "atlas/raw-polished/", "atlas/raw-v31/", "atlas/raw-exp/", "atlas/raw-ai/", "atlas/bg-v6/")
+               "atlas/raw-polished/", "atlas/raw-v31/", "atlas/raw-exp/", "atlas/raw-ai/",
+               "atlas/bg-v6/", "atlas/bg-clean/")
 CARD_DIRS = ("atlas/cards/", "cosmos/cards/")
 THUMB_DIRS = ("atlas/cards/thumbs/", "cosmos/cards/thumbs/")
 
@@ -29,7 +30,9 @@ def collect():
             continue
         rel = p.relative_to(ROOT)
         posix = rel.as_posix()
-        if any(part in SKIP_DIRS for part in rel.parts) or rel.name in SKIP_FILES or rel.name.startswith("_"):
+        if (any(part in SKIP_DIRS for part in rel.parts)
+                or any(part.startswith("_") for part in rel.parts)
+                or rel.name in SKIP_FILES):
             continue
         if posix.startswith(SKIP_PREFIX):
             continue

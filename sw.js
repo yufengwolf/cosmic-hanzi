@@ -1,6 +1,6 @@
 /* 星辰识字 · 离线缓存 Service Worker（v4：页面缓存优先 + 重定向展平，资源缓存优先） */
-const SW_VER = '1.3.30';
-const CACHE = 'hz-offline-v85';
+const SW_VER = '1.3.31';
+const CACHE = 'hz-offline-v86';
 const PRECACHE = [
   './.gitignore',
   './assets/bg-battlefield.jpg',
@@ -4882,9 +4882,9 @@ const HD_PRECACHE = [
   './cosmos/cards/extra/thumbs/E71.webp',
   './cosmos/cards/extra/thumbs/E72.webp',
 ];
-const TOTAL_BYTES = 5858109;
-const THUMB_BYTES = 96495458;
-const HD_BYTES = 236101814;
+const TOTAL_BYTES = 5858253;
+const THUMB_BYTES = 98271968;
+const HD_BYTES = 234839786;
 const TTS_PRECACHE = [
   './tts/00/000e315b9a9efa37d32b5d4b22b2e8ccb47aa1ec.mp3',
   './tts/00/003e1ac943eff00eb06d3a002dcabb702c0825ad.mp3',
