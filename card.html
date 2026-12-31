@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>我的天体图鉴 · 星辰识字</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #080c20; color: #fff;
+    overflow-x: hidden;
+  }
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: url('assets/bg-battlefield.jpg') center 30% / cover no-repeat;
+  }
+  .shade-top { position: fixed; top: 0; left: 0; right: 0; height: 34%; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(6,18,24,.82) 0%, rgba(6,18,24,.4) 60%, rgba(6,18,24,0) 100%); }
+  .wrap {
+    position: relative; z-index: 2;
+    max-width: 1000px; margin: 0 auto; padding: 0 16px 46px;
+  }
+  /* 顶部栏 */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: calc(20px + env(safe-area-inset-top)) 2px 14px; position: sticky; top: 0; z-index: 40; background: linear-gradient(180deg, rgba(10,22,34,.94) 0%, rgba(10,22,34,.86) 72%, rgba(10,22,34,0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .back { width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease, background .15s ease; }
+  .back:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .back::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg);
+    border-left: 3px solid #fff; border-bottom: 3px solid #fff; margin-left: 4px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .q-btn { flex: none; font-size: 10.5px; font-weight: 900; letter-spacing: .3px; color: #cffafe; white-space: nowrap;
+    border: 1px solid rgba(110,231,245,.45); background: rgba(6,18,34,.72);
+    border-radius: 999px; padding: 5px 8px; cursor: pointer; }
+  .q-btn:active { transform: scale(.94); }
+  .top-title { flex: 1; min-width: 0; font-size: clamp(15px, 4.4vw, 19px); font-weight: 900; letter-spacing: 1px; color: #fff; white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+  .top-right { flex: none; font-size: clamp(11px, 3vw, 13px); font-weight: 900; letter-spacing: .5px; color: #cffafe; white-space: nowrap;
+    background: rgba(6,18,24,.45); border: 1.5px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 6px 10px; }
+
+  /* 总进度卡 */
+  .prog-card {
+    margin-top: 6px; border-radius: 22px; padding: 16px 18px;
+    background: rgba(8,20,28,.62);
+    border: 1.5px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  }
+  .prog-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .prog-top b { font-size: 24px; font-weight: 900; color: #6ee7f5; letter-spacing: 1px; }
+  .prog-top span { font-size: 13px; font-weight: 800; color: rgba(255,255,255,.78); letter-spacing: 1px; }
+  .prog-bar { margin-top: 10px; height: 14px; border-radius: 999px;
+    background: #2c3f48; border: 1px solid rgba(255,255,255,.18); overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #6ee7f5, #22a8c4); box-shadow: 0 0 10px rgba(110,231,245,.55);
+    transition: width .5s ease; }
+  .prog-sub { margin-top: 8px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.68); letter-spacing: .5px; }
+
+  /* 稀有度小徽章 */
+  .card-item img.rarity-chip {
+    position: absolute; top: 4px; left: 4px; z-index: 2;
+    width: 20px; height: 20px; aspect-ratio: auto; object-fit: contain; border-radius: 6px; display: block;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,.65));
+  }
+  .card-item.locked .rarity-chip { opacity: .72; }
+  .tier-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tier-pill { font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid currentColor; background: rgba(4,12,28,.6); letter-spacing: .5px; }
+  /* 查找 / 筛选 / 折叠工具条 */
+  .toolbar { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search-wrap { position: relative; flex: 1 1 180px; min-width: 0; }
+  .search-wrap input {
+    width: 100%; height: 40px; border-radius: 999px; padding: 0 38px 0 36px;
+    font-size: 13px; font-weight: 700; color: #fff; letter-spacing: .3px;
+    background: rgba(8,20,28,.72); border: 1.5px solid rgba(110,231,245,.42);
+    outline: none; box-shadow: 0 4px 14px rgba(0,0,0,.24);
+  }
+  .search-wrap input::placeholder { color: rgba(207,250,255,.55); font-weight: 600; }
+  .search-wrap input:focus { border-color: #6ee7f5; box-shadow: 0 0 0 3px rgba(110,231,245,.16); }
+  .search-ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; pointer-events: none; opacity: .8; }
+  .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; border: 0; border-radius: 50%; cursor: pointer;
+    background: rgba(110,231,245,.18); color: #cffafe; font-size: 17px; line-height: 1;
+    display: none; align-items: center; justify-content: center; }
+  .search-clear.show { display: flex; }
+  .fold-btn { flex: none; height: 40px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+    font-size: 12px; font-weight: 900; letter-spacing: .3px; color: #cffafe; white-space: nowrap;
+    background: rgba(6,18,34,.72); border: 1px solid rgba(110,231,245,.42); }
+  .fold-btn:active { transform: scale(.95); }
+  .filter-bar { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .rarity-pill { cursor: pointer; font-size: 11px; font-weight: 900; padding: 4px 11px; border-radius: 999px;
+    border: 1px solid currentColor; background: rgba(4,12,28,.6); letter-spacing: .5px; opacity: .72;
+    transition: opacity .15s ease, background .15s ease; }
+  .rarity-pill.on { opacity: 1; background: rgba(110,231,245,.16); box-shadow: 0 0 10px currentColor; }
+  .search-result { margin-top: 12px; font-size: 12.5px; font-weight: 800; color: #cffafe; letter-spacing: .5px; }
+  .search-result b { color: #6ee7f5; }
+  .search-result button { margin-left: 8px; border: 0; background: none; color: #9ef0ff;
+    font-size: 12px; font-weight: 900; text-decoration: underline; cursor: pointer; }
+  .empty-state { margin-top: 26px; padding: 30px 16px; text-align: center; border-radius: 18px;
+    background: rgba(8,20,28,.6); border: 1px dashed rgba(110,231,245,.35);
+    font-size: 14px; font-weight: 800; color: rgba(255,255,255,.75); line-height: 1.8; }
+
+  /* 天体分组 */
+  .hero-sec { margin-top: 26px; }
+  .hero-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer;
+    padding: 6px 8px; margin: -6px -8px; border-radius: 14px;
+    transition: background .15s ease; }
+  .hero-head:active { background: rgba(110,231,245,.1); }
+  .hero-arrow { flex: none; width: 16px; height: 16px; color: var(--ac, #6ee7f5);
+    transition: transform .2s ease; }
+  .hero-sec.collapsed .hero-arrow { transform: rotate(-90deg); }
+  .hero-sec.collapsed .card-grid { display: none; }
+  .hero-seal { flex: none; display: block; width: 40px; height: 40px; border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(34,168,196,.28); }
+  .hero-nm { font-size: 17px; font-weight: 900; letter-spacing: 1.5px; color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .hero-role { font-size: 11.5px; font-weight: 800; letter-spacing: .5px;
+    color: #06231f; background: var(--ac, #6ee7f5); border-radius: 999px; padding: 2px 9px; }
+  .hero-cnt { margin-left: auto; font-size: 12.5px; font-weight: 900; letter-spacing: 1px;
+    color: rgba(255,255,255,.7); }
+  .hero-cnt.full { color: #7be08a; }
+
+  .card-grid { margin-top: 12px; display: grid; gap: 10px;
+    grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 820px)  { .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 340px)  { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* 单张卡片（3:4 竖版） */
+  .card-item {
+    position: relative; border-radius: 15px; overflow: hidden;
+    background: rgba(8,20,28,.62);
+    border: 2px solid var(--c, rgba(255,255,255,.22));
+    box-shadow: 0 5px 14px rgba(0,0,0,.32);
+    text-align: center; cursor: pointer;
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  .card-item:active { transform: scale(.96); }
+  .card-item.got { box-shadow: 0 5px 20px var(--g, rgba(34,168,196,.3)); }
+  .card-item img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: center center;
+    display: block; background: #141a3a; }
+  .card-item.locked > img:not(.rarity-chip) { filter: grayscale(1) brightness(.6) contrast(.92); }
+  /* 未收集面纱：只盖图片，不盖编号/锁/名称；弹层独立不受影响 */
+  .card-item.locked::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10,20,32,.3), rgba(8,16,26,.52));
+  }
+  .card-cap {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+    padding: 20px 5px 6px; text-align: center;
+    background: linear-gradient(180deg, rgba(6,14,20,0) 0%, rgba(6,14,20,.6) 45%, rgba(6,14,20,.94) 100%);
+    pointer-events: none;
+  }
+  .card-cap .c-nm { font-size: clamp(10px, 3vw, 12px); font-weight: 900; color: #6ee7f5; letter-spacing: .3px;
+    text-shadow: 0 1px 3px rgba(0,0,0,.85); line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-cap .c-tag { margin-top: 2px; font-size: 9.5px; font-weight: 800; letter-spacing: .3px;
+    color: var(--c, #fff); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  .card-mark {
+    position: absolute; top: 4px; right: 4px; z-index: 2;
+    width: 21px; height: 21px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-mark.ok { background: linear-gradient(180deg, #7be08a, #23a94a); box-shadow: 0 2px 6px rgba(35,169,74,.5); }
+  .card-mark.lk { background: rgba(6,18,24,.85); border: 1.5px solid rgba(255,255,255,.45); }
+  .card-mark svg { width: 12px; height: 12px; }
+
+  .foot-tip { margin-top: 28px; text-align: center; font-size: 12px; font-weight: 700;
+    color: rgba(255,255,255,.55); letter-spacing: 1px; line-height: 2; }
+
+  /* ===== 卡片预览弹层 ===== */
+  .c-modal {
+    position: fixed; inset: 0; z-index: 100;
+    /* 安全居中：矮屏/横屏内容超高时可从顶部完整滚动，不会裁掉卡片和关闭按钮 */
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: max(48px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    background: rgba(4,12,16,.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease;
+  }
+  .c-modal.show { opacity: 1; pointer-events: auto; }
+  .c-stage { position: relative; margin-top: auto;
+    width: min(62vw, 300px, calc((100vh - 360px) * 0.75));
+    width: min(62vw, 300px, calc((100dvh - 360px) * 0.75));
+    min-width: 150px; }
+  .c-halo {
+    position: absolute; inset: -7%; border-radius: 22px;
+    border: 2px solid var(--c, rgba(110,231,245,.55));
+    border-top-color: rgba(255,255,255,.95);
+    box-shadow: 0 0 30px var(--g, rgba(110,231,245,.35)), inset 0 0 26px var(--g, rgba(110,231,245,.22));
+    animation: haloSpin 9s linear infinite;
+  }
+  .c-halo::before {
+    content: ""; position: absolute; inset: 10%;
+    border-radius: 22px;
+    border: 1.5px dashed var(--c, rgba(110,231,245,.4));
+    opacity: .5;
+    animation: haloSpin 6s linear infinite reverse;
+  }
+  @keyframes haloSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .c-glow {
+    position: absolute; inset: 2%;
+    border-radius: 20px;
+    background: radial-gradient(circle, var(--g, rgba(110,231,245,.5)) 0%, rgba(110,231,245,.18) 42%, rgba(110,231,245,0) 70%);
+    filter: blur(2px);
+    animation: glowPulse 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes glowPulse {
+    from { transform: scale(1); opacity: .75; }
+    to { transform: scale(1.1); opacity: 1; }
+  }
+  .c-card {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 18px;
+    overflow: hidden; z-index: 2;
+    border: 3px solid var(--c, rgba(110,231,245,.85));
+    box-shadow: 0 0 0 4px rgba(255,255,255,.14), 0 0 44px var(--g, rgba(255,180,40,.55)), 0 18px 46px rgba(0,0,0,.55);
+    animation: cardPop .55s cubic-bezier(.2, 1.6, .4, 1) both;
+  }
+  .c-card img { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
+  @keyframes cardPop {
+    0% { transform: scale(.25) rotate(-46deg); opacity: 0; }
+    62% { transform: scale(1.08) rotate(6deg); opacity: 1; }
+    82% { transform: scale(.97) rotate(-2deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .c-scan {
+    position: absolute; left: 6%; right: 6%; height: 30%; top: -40%;
+    z-index: 3; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,244,200,.5) 55%, rgba(255,255,255,0) 100%);
+    animation: scanMove 1.5s ease-in-out .4s 1 both;
+  }
+  @keyframes scanMove { from { top: -40%; } to { top: 108%; } }
+  .c-star {
+    position: absolute; z-index: 3; pointer-events: none;
+    width: 10px; height: 10px;
+    background: #6ee7f5;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    filter: drop-shadow(0 0 6px rgba(110,231,245,.9));
+    animation: starFloat 2.4s ease-out infinite;
+    opacity: 0;
+  }
+  @keyframes starFloat {
+    0% { transform: translateY(6px) scale(.4) rotate(0deg); opacity: 0; }
+    18% { opacity: 1; }
+    100% { transform: translateY(-64px) scale(1.25) rotate(120deg); opacity: 0; }
+  }
+  .c-text {
+    width: min(86vw, 340px); text-align: center; z-index: 4;
+    margin: 18px auto auto; flex: none;
+    animation: textUp .5s ease .18s both;
+  }
+  @keyframes textUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .c-tname { display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 23px; font-weight: 900; color: #6ee7f5; letter-spacing: 2px;
+    text-shadow: 0 2px 0 rgba(12,42,68,.7), 0 0 18px rgba(110,231,245,.55); }
+  .c-speak { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(110,231,245,.65);
+    background: rgba(12,40,58,.85); color: #6ee7f5; font-size: 14px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .c-speak:active { transform: scale(.9); }
+  .c-tsub { margin-top: 6px; font-size: 12.5px; font-weight: 800; color: rgba(255,255,255,.72); letter-spacing: 1px; }
+  .c-tno { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+    color: #e6fbff; background: rgba(14,44,66,.78);
+    border: 1.5px solid rgba(110,231,245,.65);
+    border-radius: 999px; padding: 4px 12px; }
+  .c-tstatus { margin-top: 10px; font-size: 14px; font-weight: 800; color: rgba(255,255,255,.85); letter-spacing: 1px; }
+  .c-tstatus b { color: #6ee7f5; }
+  .c-info {
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+    background: rgba(8,20,28,.55); border: 1px solid rgba(110,231,245,.28);
+    text-align: left;
+  }
+  .ci-row { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.8; }
+  .ci-row b { flex: none; width: 4.7em; font-weight: 900; color: #6ee7f5; letter-spacing: 1px; }
+  .ci-row span { font-weight: 700; color: rgba(255,255,255,.88); }
+  .ci-row a { color: #8fd0ff; text-decoration: none; }
+  .ci-row a:hover { text-decoration: underline; }
+  .c-close {
+    position: absolute; top: 8px; right: 8px; z-index: 5;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(8,20,28,.9); border: 2px solid rgba(255,255,255,.5);
+    color: #fff; font-size: 20px; font-weight: 700; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,.45);
+    cursor: pointer; transition: transform .15s ease, background .15s ease;
+  }
+  .c-close:active { transform: scale(.88); background: rgba(8,20,28,.7); }
+
+  @media (min-width: 760px) {
+    .back { width: 54px; height: 54px; }
+    .top-title { font-size: 26px; }
+    .top-right { font-size: 15px; padding: 8px 16px; }
+    .prog-card { padding: 22px 26px; }
+    .card-grid { gap: 14px; }
+    .c-stage { width: min(52vw, 340px, calc((100dvh - 360px) * 0.75)); }
+  }
+  @media (max-height: 680px) {
+    .c-text { margin-top: 12px; }
+    .c-tname { font-size: 19px; }
+    .c-info { margin-top: 10px; padding: 10px 12px; }
+    .ci-row { font-size: 12px; line-height: 1.6; }
+    .c-tno { margin-top: 6px; }
+    .c-tstatus { margin-top: 6px; font-size: 12.5px; }
+  }
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+  <link rel="stylesheet" href="card-reveal.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+  <script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <div class="bg"></div>
+  <div class="shade-top"></div>
+  <div class="wrap">
+    <header class="topbar home-actions">
+      <div class="back" onclick="history.back()"></div>
+      <div class="top-title">我的天体图鉴</div>
+      <div class="q-btn" id="qBtn" onclick="toggleQuality()">普通版</div>
+      <div class="top-right" id="topCards">0 / 0</div>
+    </header>
+
+    <!-- 总进度 -->
+    <div class="prog-card">
+      <div class="prog-top">
+        <b id="progCount">0</b><span id="progTotal">/ 0 张天体卡</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <div class="tier-strip" id="tierStrip"></div>
+      <div class="prog-sub" id="progSub">12 大类天体 · 普通 / 稀有 / 史诗 / 传说四档随机掉落，收集越多越容易抽到稀有天体</div>
+    </div>
+
+    <!-- 模糊查找 / 稀有度筛选 / 折叠控制 -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-ic" viewBox="0 0 24 24" fill="none" stroke="#6ee7f5" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" placeholder="搜天体名 / 英文名 / 类型">
+        <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索">×</button>
+      </div>
+      <button class="fold-btn" id="foldBtn" type="button">全部收起</button>
+    </div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="search-result" id="searchResult"></div>
+
+    <!-- 12 大类卡片墙（按普通→稀有→史诗→传说，类内按稀有度与直径排序，点击类别标题可折叠） -->
+    <div id="heroWall"></div>
+
+    <div class="foot-tip" id="footTip">星辰闯关每页听声全对得 1 张 / 听音检验每答对 8 题随机掉落 1 张神秘天体卡</div>
+  </div>
+
+  <!-- 卡片预览弹层 -->
+  <div class="c-modal" id="cModal">
+    <div class="c-stage" id="cStage">
+      <div class="c-halo"></div>
+      <div class="c-glow"></div>
+      <div class="c-card" id="cCard"><img id="cImg" alt="卡片" decoding="async"></div>
+      <div class="c-scan"></div>
+      <div class="c-star" style="left:16%; top:20%; animation-delay:.1s"></div>
+      <div class="c-star" style="left:76%; top:12%; animation-delay:.55s; width:7px; height:7px"></div>
+      <div class="c-star" style="left:12%; top:60%; animation-delay:1.0s; width:8px; height:8px"></div>
+      <div class="c-star" style="left:84%; top:66%; animation-delay:1.4s; width:6px; height:6px"></div>
+      <div class="c-star" style="left:48%; top:4%; animation-delay:.8s; width:9px; height:9px"></div>
+      <div class="c-close" onclick="closeCard()">×</div>
+    </div>
+    <div class="c-text">
+      <div class="c-tname"><span id="cName"></span><button class="c-speak" id="cSpeak" type="button" title="朗读天体名" aria-label="朗读天体名">🔊</button></div>
+      <div class="c-tsub" id="cSub"></div>
+      <div><span class="c-tno" id="cNo"></span></div>
+      <div class="c-tstatus" id="cStatus"></div>
+      <div class="c-info" id="cInfo"></div>
+    </div>
+  </div>
+
+  <script src="atlas-data.js"></script>
+  <script src="atlas-engine.js"></script>
+  <script src="game-rules.js"></script>
+  <script src="audio-index.js"></script>
+  <script src="hz-audio.js"></script>
+  <script src="card-reveal.js"></script>
+  <script>
+    var CATS = (window.ATLAS && ATLAS.categories) || [];
+    var RARITIES = (window.ATLAS && ATLAS.rarities) || [];
+    var CARDS = (window.ATLAS && ATLAS.cards) || [];
+    var total = CARDS.length;
+    var CAT_MAP = {}, RAR_MAP = {};
+    CATS.forEach(function (c) { CAT_MAP[c.id] = c; });
+    RARITIES.forEach(function (r) { RAR_MAP[r.id] = r; });
+    var HD = localStorage.getItem('hz_img_quality') === 'hd';
+    var qBtn = document.getElementById('qBtn');
+    qBtn.textContent = HD ? '高清版' : '普通版';
+    function toggleQuality() {
+      localStorage.setItem('hz_img_quality', HD ? 'normal' : 'hd');
+      location.reload();
+    }
+    var userKey = localStorage.getItem('hz_current') || '小朋友1';
+    var gotIds = ATLAS_ENGINE.getGot(userKey);
+    var gotSet = {};
+    gotIds.forEach(function (id) { gotSet[id] = 1; });
+    function hasCard(id) { return !!gotSet[id]; }
+    var gotCount = gotIds.length;
+    var CARD_BY_ID = {};
+    CARDS.forEach(function (c) { CARD_BY_ID[c.id] = c; });
+
+    // ===== 稀有度统计条 =====
+    document.getElementById('tierStrip').innerHTML = RARITIES.map(function (r) {
+      var pool = CARDS.filter(function (c) { return c.rarity === r.id; }).length;
+      var got = gotIds.filter(function (id) { return CARD_BY_ID[id] && CARD_BY_ID[id].rarity === r.id; }).length;
+      return '<span class="tier-pill" style="color:' + r.color + '">' + r.name + ' ' + got + '/' + pool + '</span>';
+    }).join('');
+
+    // ===== 稀有度排序 / 类别折叠 / 模糊查找 =====
+    var RAR_ORDER = { common: 0, rare: 1, epic: 2, legendary: 3 };
+    var esc = function (s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    };
+    var norm = function (s) {
+      return String(s == null ? '' : s).toLowerCase().replace(/[\s\-_·&:.（）()]+/g, '');
+    };
+    // 子串命中优先；2 字以上支持乱序子序列模糊匹配（如 "Halley"、"冥王"）
+    function fuzzyHit(q, text) {
+      if (!q) return true;
+      var t = norm(text);
+      if (t.indexOf(q) >= 0) return true;
+      if (q.length < 2) return false;
+      var i = 0;
+      for (var j = 0; j < t.length && i < q.length; j++) if (t.charAt(j) === q.charAt(i)) i++;
+      return i === q.length;
+    }
+    function matchCard(c, q, rarity) {
+      if (rarity !== 'all' && c.rarity !== rarity) return false;
+      if (!q) return true;
+      var g = CAT_MAP[c.category] || {}, r = RAR_MAP[c.rarity] || {};
+      return fuzzyHit(q, c.name) || fuzzyHit(q, c.nameEn) || fuzzyHit(q, c.subtype)
+        || fuzzyHit(q, c.alias) || fuzzyHit(q, c.hint) || fuzzyHit(q, g.name) || fuzzyHit(q, r.name)
+        || fuzzyHit(q, c.id);
+    }
+    var collapsed = {};
+    try { collapsed = JSON.parse(localStorage.getItem('hz_atlas_collapsed') || '{}') || {}; } catch (e) {}
+    var query = '', rarityFilter = 'all';
+
+    function saveCollapsed() {
+      try { localStorage.setItem('hz_atlas_collapsed', JSON.stringify(collapsed)); } catch (e) {}
+    }
+    function toggleCat(cid) {
+      if (query) return; // 搜索时始终展开命中项
+      collapsed[cid] = !collapsed[cid];
+      saveCollapsed();
+      renderWall();
+    }
+    function clearAll() {
+      query = ''; rarityFilter = 'all';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClear').classList.remove('show');
+      renderWall();
+    }
+    window.__atlasClear = clearAll;
+    window.__atlasToggleCat = toggleCat;
+
+    function renderWall() {
+      var q = norm(query), active = !!q || rarityFilter !== 'all';
+      var visible = 0;
+      var html = CATS.map(function (g) {
+        var items = CARDS.filter(function (c) { return c.category === g.id && matchCard(c, q, rarityFilter); })
+          .sort(function (a, b) {
+            var da = RAR_ORDER[a.rarity] == null ? 9 : RAR_ORDER[a.rarity];
+            var db = RAR_ORDER[b.rarity] == null ? 9 : RAR_ORDER[b.rarity];
+            return da - db || (b.diameterKm || 0) - (a.diameterKm || 0) || a.name.localeCompare(b.name, 'zh');
+          });
+        if (!items.length) return '';
+        visible += items.length;
+        var gotN = items.filter(function (c) { return hasCard(c.id); }).length;
+        var isCollapsed = !active && !!collapsed[g.id];
+        var tiles = items.map(function (c) {
+          var got = hasCard(c.id);
+          var mark = got
+            ? '<div class="card-mark ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></div>'
+            : '<div class="card-mark lk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.4"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></div>';
+          return '<div class="card-item ' + (got ? 'got' : 'locked') + '" onclick="openCard(\'' + esc(c.id) + '\')"'
+            + ' style="--c:' + g.color + ';--g:' + g.color + '44">'
+            + '<img class="rarity-chip" src="assets/rarity/' + c.rarity + '.svg" alt="' + esc((RAR_MAP[c.rarity] || {}).name) + '">'
+            + mark
+            + '<img src="' + (HD ? c.big : c.thumb) + '" alt="' + esc(c.name) + '" loading="lazy">'
+            + '<div class="card-cap"><div class="c-nm">' + esc(c.name) + '</div>'
+            + '<div class="c-tag">' + (got ? esc(c.diameterText) : esc((RAR_MAP[c.rarity] || {}).name) + ' · 待收集') + '</div></div>'
+            + '</div>';
+        }).join('');
+        return '<section class="hero-sec' + (isCollapsed ? ' collapsed' : '') + '" data-cat="' + g.id + '">'
+          + '<div class="hero-head" style="--ac:' + g.color + '" onclick="__atlasToggleCat(\'' + g.id + '\')" title="点击折叠 / 展开 ' + esc(g.name) + '">'
+          +   '<svg class="hero-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
+          +   '<img class="hero-seal" src="' + g.icon + '" alt="' + esc(g.name) + '徽章">'
+          +   '<div class="hero-nm">' + esc(g.name) + '</div>'
+          +   '<div class="hero-role">' + esc(g.desc) + '</div>'
+          +   '<div class="hero-cnt' + (gotN === items.length ? ' full' : '') + '">' + gotN + ' / ' + items.length + '</div>'
+          + '</div>'
+          + '<div class="card-grid">' + tiles + '</div>'
+          + '</section>';
+      }).join('');
+      if (!visible) {
+        html = '<div class="empty-state">没找到与「' + esc(query) + '」匹配的天体<br>试试中文名、英文名或类型，如 冥王星 / Halley / 彗星</div>';
+      }
+      document.getElementById('heroWall').innerHTML = html;
+      document.getElementById('searchResult').innerHTML = active
+        ? '找到 <b>' + visible + '</b> 张天体卡<button type="button" onclick="__atlasClear()">清除筛选</button>'
+        : '';
+      var shown = document.querySelectorAll('.hero-sec');
+      var anyOpen = Array.prototype.some.call(shown, function (el) { return !el.classList.contains('collapsed'); });
+      document.getElementById('foldBtn').textContent = anyOpen ? '全部收起' : '全部展开';
+    }
+    function toggleAll() {
+      var secs = document.querySelectorAll('.hero-sec');
+      var anyOpen = Array.prototype.some.call(secs, function (el) { return !el.classList.contains('collapsed'); });
+      if (anyOpen) {
+        for (var i = 0; i < CATS.length; i++) collapsed[CATS[i].id] = true;
+      } else {
+        collapsed = {};
+      }
+      saveCollapsed();
+      renderWall();
+    }
+
+    // 稀有度筛选条（与展示顺序一致）
+    document.getElementById('filterBar').innerHTML =
+      '<button class="rarity-pill on" type="button" data-rar="all" style="color:#6ee7f5">全部 ' + total + '</button>'
+      + RARITIES.map(function (r) {
+        var n = CARDS.filter(function (c) { return c.rarity === r.id; }).length;
+        return '<button class="rarity-pill" type="button" data-rar="' + r.id + '" style="color:' + r.color + '">' + r.name + ' ' + n + '</button>';
+      }).join('');
+    document.getElementById('filterBar').addEventListener('click', function (e) {
+      var b = e.target.closest('.rarity-pill');
+      if (!b) return;
+      rarityFilter = b.getAttribute('data-rar');
+      Array.prototype.forEach.call(this.querySelectorAll('.rarity-pill'), function (p) {
+        p.classList.toggle('on', p === b);
+      });
+      renderWall();
+    });
+    var searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', function () {
+      query = this.value.trim();
+      document.getElementById('searchClear').classList.toggle('show', !!query);
+      renderWall();
+    });
+    document.getElementById('searchClear').addEventListener('click', function () {
+      query = '';
+      searchInput.value = '';
+      this.classList.remove('show');
+      renderWall();
+      searchInput.focus();
+    });
+    document.getElementById('foldBtn').addEventListener('click', toggleAll);
+    renderWall();
+
+    document.getElementById('progCount').textContent = gotCount;
+    document.getElementById('progTotal').textContent = '/ ' + total + ' 颗天体卡';
+    document.getElementById('topCards').textContent = gotCount + ' / ' + total;
+    document.getElementById('progFill').style.width = Math.min(100, gotCount / total * 100) + '%';
+    document.getElementById('progSub').textContent = gotCount >= total
+      ? CATS.length + ' 大类 ' + total + ' 颗天体全部集齐！'
+      : '闯关每页听声全对 / 检验每答对 8 题随机掉落 1 张 · 收集越多，稀有天体更容易出现';
+    document.getElementById('footTip').textContent = gotCount >= total
+      ? '已集齐 ' + CATS.length + ' 大类全部 ' + total + ' 张天体图鉴'
+      : CATS.length + ' 大类 · 按普通→稀有→史诗→传说排列 · 点类别标题可折叠';
+
+    // ===== 预览弹层 =====
+    var modalSeq = 0;
+    function openCard(id) {
+      var c = CARD_BY_ID[id];
+      if (!c) return;
+      var mySeq = ++modalSeq;
+      var g = CAT_MAP[c.category] || {}, r = RAR_MAP[c.rarity] || {};
+      var stage = document.getElementById('cStage');
+      stage.style.setProperty('--c', r.color || g.color || '#6ee7f5');
+      stage.style.setProperty('--g', (r.color || '#6ee7f5') + '66');
+      var cImgEl = document.getElementById('cImg');
+      // 大图预览始终使用 768×1024 清晰版；缩略图仅作秒开占位，token 防止快速切换串卡
+      var hd = c.big || c.thumb;
+      cImgEl.src = c.thumb || hd;
+      var pre = new Image(); pre.decoding = 'async';
+      pre.onload = function () { if (mySeq === modalSeq) cImgEl.src = hd; };
+      pre.src = hd;
+      document.getElementById('cName').textContent = c.name;
+      document.getElementById('cSpeak').onclick = function () {
+        if (window.HZ_AUDIO) HZ_AUDIO.playText(c.name);
+      };
+      document.getElementById('cSub').textContent = g.name + ' · ' + c.nameEn + (c.subtype ? ' · ' + c.subtype : '');
+      document.getElementById('cNo').textContent = '✦ ' + r.name + '池 · ' + g.name;
+      document.getElementById('cStatus').innerHTML = hasCard(c.id)
+        ? '已获得 · 天体卡 <b>+1</b>'
+        : '闯关每页听声全对 <b>1</b> 张 / 听音检验每答对 <b>8</b> 题随机掉落 1 张';
+      document.getElementById('cInfo').innerHTML =
+        '<div class="ci-row"><b>类别</b><span>' + (g.name || c.category) + '</span></div>'
+        + (c.alias ? '<div class="ci-row"><b>别名</b><span>' + esc(c.alias) + '</span></div>' : '')
+        + '<div class="ci-row"><b>直径</b><span>' + (c.diameterText || '—') + '</span></div>'
+        + '<div class="ci-row"><b>质量</b><span>' + (c.massText || '暂无可靠数据') + '</span></div>'
+        + '<div class="ci-row"><b>简介</b><span>' + (c.hint || '—') + '</span></div>'
+        + '<div class="ci-row"><b>详情</b><span><a href="' + (c.astroUrl || 'https://astro-blog-eqt.pages.dev/')
+        + '" target="_blank" rel="noopener">星野笔记 ↗</a></span></div>';
+      document.getElementById('cModal').classList.add('show');
+      var card = document.getElementById('cCard');
+      card.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = '';
+    }
+    function closeCard() { document.getElementById('cModal').classList.remove('show'); }
+    document.getElementById('cModal').addEventListener('click', function (e) {
+      if (e.target === this) closeCard();
+    });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+  </script>
+</body>
+</html>

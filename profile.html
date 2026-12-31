@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>我的 · 星辰识字</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #080c20; color: #fff;
+    overflow-x: hidden;
+  }
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: url('assets/bg-battlefield.jpg') center 30% / cover no-repeat;
+  }
+  .shade-top { position: fixed; top: 0; left: 0; right: 0; height: 34%; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(6,18,24,.82) 0%, rgba(6,18,24,.4) 60%, rgba(6,18,24,0) 100%); }
+  .wrap {
+    position: relative; z-index: 2;
+    max-width: 920px; margin: 0 auto; padding: 0 16px 120px;
+  }
+  /* 顶部栏 */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: calc(24px + env(safe-area-inset-top)) 2px 16px; position: sticky; top: 0; z-index: 40; background: linear-gradient(180deg, rgba(10,22,34,.94) 0%, rgba(10,22,34,.86) 72%, rgba(10,22,34,0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .back { width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease, background .15s ease; }
+  .back:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .back::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg);
+    border-left: 3px solid #fff; border-bottom: 3px solid #fff; margin-left: 4px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .top-title { flex: 1; font-size: 19px; font-weight: 900; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+  .top-right { flex: none; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #cffafe;
+    background: rgba(6,18,24,.45); border: 1.5px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 5px 12px; }
+
+  /* 当前用户卡（B-1 勋章焦点卡 · 暮夜蓝金）
+     小屏（默认）：上下堆叠 —— 上=头像+名字+星力+进度条，下=勋章框+卡片框并排
+     宽屏 ≥700px：左右分栏 —— 左=用户信息，右=两个框
+     ⚠️ 右边两个框固定 272px 宽，小屏若仍按行排，左边只剩几十像素，
+        名字会被逐字换行、进度条宽度塌成 0，所以小屏必须走堆叠 */
+  .user-card {
+    border-radius: 26px; padding: 20px 18px;
+    display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+    background:
+      radial-gradient(260px 130px at 85% 0%, rgba(95,212,255,.26), transparent 60%),
+      radial-gradient(circle at 8% 100%, rgba(255,255,255,.12), transparent 50%),
+      linear-gradient(135deg, #1d3a52 0%, #12293d 68%, #0d1e2e 100%);
+    border: 2px solid rgba(125,190,235,.75);
+    box-shadow: 0 0 0 4px rgba(20,60,95,.4), 0 14px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .uc-left { flex: none; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .uc-avrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .user-avatar {
+    width: 58px; height: 58px; flex: none; border-radius: 50%;
+    object-fit: cover; object-position: center top;
+    border: 2.5px solid rgba(110,231,245,.95);
+    box-shadow: 0 0 0 3px rgba(30,80,120,.55), 0 6px 14px rgba(0,0,0,.4);
+  }
+  /* 无账号：头像位置显示「创建」 */
+  .u-create { width: 58px; height: 58px; flex: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; color: #cffafe; letter-spacing: 2px;
+    background: radial-gradient(circle at 30% 25%, rgba(110,231,245,.35), rgba(255,180,60,.12) 60%, transparent),
+      linear-gradient(180deg, #2a4a68, #142b40);
+    border: 2.5px dashed rgba(110,231,245,.9);
+    box-shadow: 0 0 0 3px rgba(30,80,120,.55), 0 6px 14px rgba(0,0,0,.4); }
+  .uc-nm { flex: 1 1 auto; min-width: 0; font-size: 24px; font-weight: 900; color: #cffafe; letter-spacing: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .uc-lv {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 900; letter-spacing: 1px; white-space: nowrap;
+    color: #d9ecff; background: rgba(30,70,105,.55);
+    border: 1.5px solid rgba(125,190,235,.7);
+    border-radius: 999px; padding: 4px 12px;
+  }
+  .uc-lv svg { width: 13px; height: 13px; flex: none; fill: #5fd4ff; stroke: #1d4a6b; }
+  .uc-bar { width: 100%; }
+  .uc-bar-t { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
+    color: rgba(217,236,255,.85); letter-spacing: 1px; }
+  .uc-bar-t b { color: #9fd8ff; }
+  .uc-bar-tr { height: 10px; margin-top: 5px; border-radius: 999px; overflow: hidden;
+    background: rgba(6,18,30,.55); box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
+  .uc-bar-fill { height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(180deg, #5fd4ff, #2f7bff);
+    box-shadow: 0 0 8px rgba(95,212,255,.9); transition: width .4s ease; }
+  /* 两个框：小屏等分铺满一行，宽屏（≥700px）改回横排 */
+  .uc-rights { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* 两个框都可点：勋章框 → medal.html、卡片框 → card.html。
+     ⚠️ 外层 .user-card 有点击弹 toast 的 onclick，这里必须 stopPropagation，
+        否则点框会同时触发「跳转」和「切换用户请到设置」的提示 */
+  .uc-rbox { text-align: center; padding: 12px 10px 10px; border-radius: 18px;
+    background: rgba(10,30,46,.6); border: 2px solid rgba(125,190,235,.65);
+    box-shadow: inset 0 -4px 8px rgba(10,40,65,.35), 0 8px 18px rgba(0,0,0,.3);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+  .uc-rbox:active { transform: scale(.97); border-color: rgba(159,216,255,.9); }
+  .uc-bigm { width: 82px; height: 82px; border-radius: 18px; object-fit: cover;
+    border: 3px solid rgba(110,231,245,.9);
+    box-shadow: 0 0 0 3px rgba(80,150,210,.5), 0 0 20px rgba(95,212,255,.55), 0 10px 20px rgba(0,0,0,.4); }
+  .uc-mname { margin-top: 8px; font-size: 15px; font-weight: 900; color: #cffafe; letter-spacing: 2px; }
+  .uc-mno { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: 1px; color: rgba(159,216,255,.8); }
+  /* 奖励卡片占位框（与勋章框等高） */
+  .uc-ricon { width: 82px; height: 82px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(110,231,245,.14), rgba(255,170,60,.05));
+    border: 3px dashed rgba(110,231,245,.6);
+    box-shadow: 0 10px 20px rgba(0,0,0,.35); }
+  .uc-ricon svg { width: 40px; height: 40px; fill: none; stroke: #6ee7f5; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round; }
+  /* 奖励卡片框：已获得卡片时显示的卡片图（与勋章图同规格） */
+  .uc-ricon-img { width: 82px; height: 82px; border-radius: 18px; object-fit: cover;
+    border: 3px solid rgba(110,231,245,.9);
+    box-shadow: 0 0 0 3px rgba(80,150,210,.5), 0 0 20px rgba(95,212,255,.55), 0 10px 20px rgba(0,0,0,.4); }
+
+  /* 菜单组 */
+  /* ===== M-1B 双子卡 + 数据条（暮夜蓝金） ===== */
+  .m1b-wrap { margin-top: 22px; border-radius: 22px; padding: 16px;
+    background: rgba(10,28,44,.55); border: 1.5px solid rgba(125,190,235,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 12px 26px rgba(0,0,0,.3); }
+  .m1b-sum { display: flex; align-items: center; gap: 8px; padding: 4px 4px 14px; }
+  .m1b-sum .it { flex: 1; text-align: center; }
+  .m1b-sum .it b { display: block; font-size: 22px; font-weight: 900; color: #cffafe; line-height: 1.1;
+    text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .m1b-sum .it span { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: rgba(217,236,255,.7); }
+  .m1b-sum .sep { flex: none; width: 1px; height: 30px; background: rgba(125,190,235,.4); }
+  .m1b-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mi { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    padding: 16px 14px 15px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(150deg, rgba(30,58,82,.92), rgba(13,30,46,.9));
+    border: 1.5px solid rgba(125,190,235,.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 22px rgba(0,0,0,.3);
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease; }
+  .mi:active { transform: scale(.96); border-color: rgba(159,216,255,.9); }
+  .mi .t { font-size: 16px; font-weight: 900; color: #cffafe; letter-spacing: 1px;
+    text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .mi .s { font-size: 11.5px; font-weight: 700; color: rgba(217,236,255,.72); letter-spacing: .5px; }
+  .mi .mini-p { width: 100%; height: 6px; margin-top: 2px; border-radius: 999px;
+    background: rgba(6,18,30,.55); box-shadow: inset 0 1px 2px rgba(0,0,0,.4); overflow: hidden; }
+  .mi .mini-p i { display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #5fd4ff, #2f7bff); box-shadow: 0 0 6px rgba(95,212,255,.8);
+    transition: width .4s ease; }
+  .mi .p-tag { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: 1px; color: rgba(159,216,255,.8); }
+
+  /* ===== 识字库 / 错题本：字格风（白底圆角 + 彩色粗边框 + 状态徽章） ===== */
+  .mi.mi-lib, .mi.mi-wrong {
+    background: linear-gradient(180deg, #f0f8ff 0%, #dcecff 100%);
+    border-width: 2.5px;
+    box-shadow: 0 8px 18px rgba(0,0,0,.26), inset 0 2px 0 rgba(255,255,255,.95);
+  }
+  .mi.mi-lib { border-color: #e0a63a; }
+  .mi.mi-wrong { border-color: #e2603c; }
+  .mi.mi-lib .t, .mi.mi-wrong .t { color: #15304a; text-shadow: none; }
+  .mi.mi-lib .s, .mi.mi-wrong .s { color: rgba(74,50,8,.72); }
+  .mi.mi-lib .mini-p, .mi.mi-wrong .mini-p { background: rgba(74,50,8,.12); box-shadow: inset 0 1px 2px rgba(0,0,0,.16); }
+  .mi.mi-lib .mini-p i { background: linear-gradient(90deg, #38bdf8, #6ee7f5); box-shadow: 0 0 6px rgba(240,166,58,.7); }
+  .mi.mi-wrong .mini-p i { background: linear-gradient(90deg, #e2603c, #ff9d7a); box-shadow: 0 0 6px rgba(226,96,60,.65); }
+  .mi.mi-lib .p-tag, .mi.mi-wrong .p-tag { color: rgba(74,50,8,.58); }
+  .mi-ic { width: 17px; height: 17px; vertical-align: -3px; margin-right: 5px; color: #b3541e; }
+  .mi-badge {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    font-size: 10px; font-weight: 900; letter-spacing: 1px;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .lib-b { color: #1e7a2e; background: #d9f2d9; border: 1px solid #7cc98a; }
+  .wr-b { color: #a33a1e; background: #fde3da; border: 1px solid #ee9a7c; }
+
+  .tip-line { margin-top: 22px; text-align: center; font-size: 12px; font-weight: 700;
+    color: rgba(255,255,255,.6); letter-spacing: 1px; }
+
+  /* ===== 底部 Tab 栏：首页 / 我的 ===== */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: flex; justify-content: center; gap: 10px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(6,18,24,0) 0%, rgba(6,18,24,.55) 60%);
+  }
+  .tab {
+    pointer-events: auto;
+    flex: 1; max-width: 210px;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 12px 0; border-radius: 999px;
+    background: rgba(8,20,28,.72);
+    border: 1.5px solid rgba(255,255,255,.3);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: rgba(255,255,255,.78);
+    font-size: 15px; font-weight: 800; letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .tab:active { transform: scale(.95); }
+  .tab svg { width: 20px; height: 20px; flex: none; }
+  .tab.active {
+    color: #063b4a;
+    background: linear-gradient(180deg, #6ee7f5, #22a8c4);
+    border-color: #b8f5ff;
+    box-shadow: 0 4px 0 #0f7a8c, 0 8px 18px rgba(34,168,196,.4);
+  }
+
+  @media (max-width: 370px) {
+    .back { width: 36px; height: 36px; }
+    .user-card { padding: 16px 14px; gap: 10px; }
+    .user-avatar { width: 48px; height: 48px; }
+    .uc-nm { font-size: 20px; }
+    .uc-bigm { width: 66px; height: 66px; }
+    .uc-ricon { width: 66px; height: 66px; }
+    .uc-ricon-img { width: 66px; height: 66px; }
+    .uc-rbox { padding: 10px 6px 9px; border-radius: 16px; }
+    .uc-mname { font-size: 13px; letter-spacing: 1px; }
+    .uc-mno { font-size: 9px; letter-spacing: .5px; }
+    .mi { padding: 14px 12px 13px; }
+    .mi .t { font-size: 15px; }
+  }
+  @media (min-width: 700px) {
+    .back { width: 54px; height: 54px; }
+    .top-title { font-size: 26px; }
+    /* 宽屏改回左右分栏：左=用户信息，右=两个框 */
+    .user-card { flex-direction: row; align-items: center; justify-content: space-between; padding: 28px 26px; gap: 22px; }
+    .uc-left { flex: 1 1 auto; }
+    .uc-rights { display: flex; align-items: stretch; gap: 10px; }
+    .user-avatar { width: 78px; height: 78px; }
+    .uc-nm { font-size: 32px; }
+    .uc-lv { font-size: 14px; padding: 6px 14px; }
+    .uc-bigm { width: 110px; height: 110px; border-radius: 24px; }
+    .uc-ricon { width: 110px; height: 110px; border-radius: 24px; }
+    .uc-ricon-img { width: 110px; height: 110px; border-radius: 24px; }
+    .uc-ricon svg { width: 52px; height: 52px; }
+    .uc-mname { font-size: 18px; }
+    .uc-mno { font-size: 12px; }
+    .m1b-wrap { padding: 20px; }
+    .m1b-sum .it b { font-size: 26px; }
+    .mi { padding: 20px 18px 18px; }
+    .mi .t { font-size: 20px; }
+    .mi .s { font-size: 14px; }
+    .mi .p-tag { font-size: 12px; }
+  }
+  /* 窄平板（700-767px）：用户卡内部整体缩一档。
+     原因：星力胶囊挪到名字右侧后，左栏要同时容纳「头像 + 名字 + 胶囊」，
+     700px 处左栏只剩约 300px，按 78px 头像 + 14px 字号的胶囊会把名字挤进省略号 */
+  @media (min-width: 700px) and (max-width: 767px) {
+    .user-card { gap: 14px; padding: 22px 20px; }
+    .user-avatar { width: 62px; height: 62px; }
+    .uc-nm { font-size: 26px; }
+    .uc-lv { font-size: 13px; padding: 5px 12px; }
+  }
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+  <script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <div class="bg"></div>
+  <div class="shade-top"></div>
+  <div class="wrap">
+    <header class="topbar home-actions">
+      <div class="back" onclick="history.back()"></div>
+      <div class="top-title">我的</div>
+      <div class="top-right" id="topLevel">未开始</div>
+    </header>
+
+    <!-- 当前用户（B-1 勋章焦点卡） -->
+    <div class="user-card" onclick="showToast('切换用户请到「设置」')">
+      <div class="uc-left">
+        <div class="uc-avrow">
+          <img class="user-avatar" id="uAvatar" src="assets/guardian.jpg" alt="头像">
+          <div class="uc-nm" id="uName">小朋友1</div>
+        </div>
+        <div class="uc-bar">
+          <div class="uc-bar-t"><span>已认读</span><b id="uProgress">0 字</b></div>
+          <div class="uc-bar-tr"><div class="uc-bar-fill" id="uProgressFill"></div></div>
+        </div>
+      </div>
+      <div class="uc-rights">
+        <div class="uc-rbox" onclick="event.stopPropagation(); location.href='medal.html'" title="查看我的勋章">
+          <img class="uc-bigm" id="uMedalIcon" src="" alt="勋章">
+          <div class="uc-mname" id="uMedalName">未解锁勋章</div>
+          <div class="uc-mno" id="uMedalNo">NO.0 · 最高勋章</div>
+        </div>
+        <div class="uc-rbox" onclick="event.stopPropagation(); location.href='card.html'" title="查看我的天体图鉴">
+          <img class="uc-ricon-img" id="uCardIcon" src="" alt="卡片" style="display:none">
+          <div class="uc-ricon" id="uCardPh">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+              <path d="M4 10V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/>
+              <path d="M12 6v15"/>
+              <path d="M9 6c0-1.7 1-3 3-3s3 1.3 3 3z"/>
+            </svg>
+          </div>
+          <div class="uc-mname" id="uCardName">奖励卡片</div>
+          <div class="uc-mno" id="uCardNo">敬请期待</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 四个菜单（M-1B 双子卡 + 数据条） -->
+    <div class="m1b-wrap">
+      <div class="m1b-sum">
+        <div class="it"><b id="sumOk">0</b><span>已认读字</span></div>
+        <div class="sep"></div>
+        <div class="it"><b id="sumWrong">0</b><span>错题本</span></div>
+        <div class="sep"></div>
+        <div class="it"><b id="sumMedal">0</b><span>勋章</span></div>
+      </div>
+      <div class="m1b-grid">
+        <div class="mi mi-lib" onclick="location.href='library.html'">
+          <div class="t"><svg class="mi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></svg>我的识字库</div>
+          <div class="s">已认读 <b id="libCnt">0</b> 字</div>
+          <div class="mini-p"><i id="libBar"></i></div>
+          <div class="p-tag" id="libTag">距 NO.1 还差 99 字</div>
+        </div>
+        <div class="mi mi-wrong" onclick="location.href='wrongbook.html'">
+          <div class="t"><svg class="mi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3.5v5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5v-5z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>我的错题本</div>
+          <div class="s">暂存 <b id="wrongCnt">0</b> 个 · 随时回看</div>
+          <div class="mini-p"><i id="wrongBar"></i></div>
+          <div class="p-tag" id="wrongTag">没有错题 · 状态优秀</div>
+        </div>
+        <div class="mi" onclick="location.href='medal.html'">
+          <div class="t">我的勋章</div>
+          <div class="s">已获得 <b id="medalCnt">0</b> 枚勋章</div>
+          <div class="mini-p"><i id="medalBar"></i></div>
+          <div class="p-tag" id="medalTag">已收集 0 / 38 枚</div>
+        </div>
+        <div class="mi" onclick="location.href='settings.html'">
+          <div class="t">设置</div>
+          <div class="s">用户管理 · 多孩档案</div>
+          <div class="mini-p"><i style="width:100%"></i></div>
+          <div class="p-tag">系统功能已就绪</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-line">多孩档案 · 每个孩子独立记录进度</div>
+  </div>
+
+  <!-- 底部 Tab 栏：首页 / 我的 -->
+  <nav class="tabbar">
+    <div class="tab" onclick="location.href='index.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5L12 3l9 7.5"/>
+        <path d="M5 9.5V21h5v-6h4v6h5V9.5"/>
+      </svg>
+      <span>首页</span>
+    </div>
+    <div class="tab active" onclick="location.href='profile.html'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="8.2" r="3.6"/>
+        <path d="M4.6 19.8c1.6-3.3 4.2-4.9 7.4-4.9s5.8 1.6 7.4 4.9"/>
+      </svg>
+      <span>我的</span>
+    </div>
+  </nav>
+
+  <!-- 吐司 -->
+  <div id="toast" style="display:none; position:fixed; left:50%; bottom:120px; transform:translateX(-50%);
+    background: rgba(12,22,32,.92); color:#fff; font-size:15px; font-weight:700; letter-spacing:1px;
+    padding:12px 22px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.4); z-index:99;
+    border:1px solid rgba(255,255,255,.2); white-space:nowrap;"></div>
+
+  <script src="game-rules.js"></script>
+  <script src="medal-data.js"></script>
+  <script src="word-bank.js"></script>
+    <script src="atlas-data.js"></script>
+  <script src="atlas-engine.js"></script>
+  <script>
+    var AVATARS = {
+      ultraman_gold: 'avatars/ultraman_gold.webp',
+      warrior_gold: 'avatars/warrior_gold.webp',
+      warrior_fire: 'avatars/warrior_fire.webp',
+      warrior_wind: 'avatars/warrior_wind.webp',
+      girl_moon: 'avatars/girl_moon.webp',
+      girl_sakura: 'avatars/girl_sakura.webp',
+      girl_star: 'avatars/girl_star.webp',
+      golden: 'avatars/ultraman_gold.webp',
+    };
+    var STORE = 'hz_users', CUR = 'hz_current';
+    function load() {
+      try {
+        var u = JSON.parse(localStorage.getItem(STORE) || 'null');
+        // 不再预置默认账号
+        if (!Array.isArray(u) || !u.length) u = [];
+        var cur = localStorage.getItem(CUR) || '';
+        var found = null;
+        for (var i = 0; i < u.length; i++) if (u[i].name === cur) found = u[i];
+        if (!found && u.length) found = u[0];
+        return { list: u, cur: found };
+      } catch (e) { return { list: [], cur: null }; }
+    }
+    function initProfile() {
+      var d = load();
+      // 还没有账号：引导去设置创建
+      if (!d.cur) {
+        document.getElementById('uName').textContent = '还没有账号';
+        // 头像位置显示「创建」，点击去创建账号
+        var av = document.getElementById('uAvatar');
+        if (av) {
+          av.style.display = 'none';
+          var wrap = av.parentNode;
+          if (wrap && !document.getElementById('uCreate')) {
+            var cd = document.createElement('div');
+            cd.id = 'uCreate';
+            cd.className = 'u-create';
+            cd.textContent = '创建';
+            wrap.appendChild(cd);
+          }
+        }
+        var uc = document.querySelector('.user-card');
+        if (uc) uc.onclick = function(){ location.href = 'settings.html'; };
+        document.getElementById('uProgress').textContent = '0 字';
+        document.getElementById('topLevel').textContent = '未开始';
+        // 勋章位置给默认：第一枚勋章灰显，不空着
+        var micon = document.getElementById('uMedalIcon');
+        if (micon) {
+          micon.src = (window.MEDALS && MEDALS.length) ? MEDALS[0][2] : '';
+          micon.style.filter = 'grayscale(1) brightness(.75)';
+        }
+        document.getElementById('uMedalName').textContent = '创建账号解锁勋章';
+        document.getElementById('uMedalNo').textContent = 'NO.0 · 认 1 字解锁';
+        return;
+      }
+      document.getElementById('uName').textContent = d.cur.name;
+      document.getElementById('uAvatar').src = AVATARS[d.cur.avatar] || AVATARS.warrior_gold;
+
+      // 勋章：统一走 game-rules.js（每认 100 字 1 枚阶梯见 medal-data.js）
+      var st = window.GAME ? GAME.stats() : { ok: 0, no: 0, medal: 0 };
+      document.getElementById('uProgress').textContent = st.ok + ' 字';
+      document.getElementById('topLevel').textContent = st.ok > 0 ? '学习中' : '未开始';
+
+      // M-1B 汇总条
+      document.getElementById('sumOk').textContent = st.ok;
+      document.getElementById('sumWrong').textContent = st.no;
+      document.getElementById('sumMedal').textContent = st.medal;
+
+      // 识字库卡：进度 = 到下一枚勋章的距离
+      document.getElementById('libCnt').textContent = st.ok;
+
+      // 用户徽章：展示当前获得最高等级的勋章（图 + 名称），进度条 = 到下一枚勋章的距离
+      var gotList = (window.MEDAL_GOT && st.ok != null) ? MEDAL_GOT(st.ok) : [];
+      var curNeed = 0, nextNeed = 100, nextNo = 1;
+      if (gotList.length) {
+        curNeed = gotList[gotList.length - 1][3];
+        document.getElementById('uMedalIcon').src = gotList[gotList.length - 1][2];
+        document.getElementById('uMedalIcon').style.filter = 'none';
+        document.getElementById('uMedalName').textContent = gotList[gotList.length - 1][1];
+        document.getElementById('uMedalNo').textContent = 'NO.' + gotList[gotList.length - 1][0] + ' · 最高勋章';
+      } else {
+        document.getElementById('uMedalIcon').src = (window.MEDALS && MEDALS.length) ? MEDALS[0][2] : '';
+        document.getElementById('uMedalIcon').style.filter = 'grayscale(1) brightness(.75)';
+        document.getElementById('uMedalName').textContent = '未解锁勋章';
+        document.getElementById('uMedalNo').textContent = 'NO.0 · 认 1 字解锁';
+      }
+      if (window.MEDALS) {
+        for (var mi = 0; mi < MEDALS.length; mi++) if (MEDALS[mi][3] > st.ok) { nextNeed = MEDALS[mi][3]; nextNo = MEDALS[mi][0]; break; }
+        if (nextNeed <= curNeed) { nextNeed = curNeed + 100; nextNo = nextNo + 1; }
+      }
+      var pct = nextNeed > curNeed ? Math.max(0, Math.min(100, (st.ok - curNeed) / (nextNeed - curNeed) * 100)) : 100;
+      document.getElementById('uProgressFill').style.width = pct + '%';
+      document.getElementById('libBar').style.width = pct + '%';
+      document.getElementById('libTag').textContent = '距 NO.' + nextNo + ' 还差 ' + Math.max(0, nextNeed - st.ok) + ' 字';
+
+      // 错题卡
+      document.getElementById('wrongCnt').textContent = st.no;
+      document.getElementById('wrongBar').style.width = st.no > 0 ? Math.min(100, st.no * 6) + '%' : '0%';
+      document.getElementById('wrongTag').textContent = st.no > 0 ? '有 ' + st.no + ' 个错题 · 建议复习' : '没有错题 · 状态优秀';
+
+      // 勋章卡
+      document.getElementById('medalCnt').textContent = st.medal;
+      document.getElementById('medalBar').style.width = Math.min(100, st.medal / 38 * 100) + '%';
+      document.getElementById('medalTag').textContent = '已收集 ' + st.medal + ' / 38 枚';
+
+      // 奖励卡片框：显示最新随机掉落的天体图鉴卡（稳定 ID 存 hz_atlas_<用户>）
+      var gotCards = ATLAS_ENGINE.getGot(d.cur.name);
+      var POOL = (window.ATLAS && ATLAS.cards) || [];
+      var CARD_MAP = {};
+      POOL.forEach(function (c) { CARD_MAP[c.id] = c; });
+      var cardObj = gotCards.length ? CARD_MAP[gotCards[gotCards.length - 1]] : null;
+      if (cardObj) {
+        document.getElementById('uCardIcon').src = cardObj.thumb;
+        document.getElementById('uCardIcon').style.display = 'block';
+        document.getElementById('uCardPh').style.display = 'none';
+        document.getElementById('uCardName').textContent = cardObj.name;
+        document.getElementById('uCardNo').textContent =
+          '已获 ' + gotCards.length + '/' + POOL.length + ' 张 · 随机掉落';
+      } else {
+        document.getElementById('uCardName').textContent = '天体图鉴卡';
+        document.getElementById('uCardNo').textContent = '每页听声全对得 1 张';
+      }
+    }
+    initProfile();
+    // 从设置页返回（含浏览器缓存恢复）时强制重新读取数据
+    window.addEventListener('pageshow', initProfile);
+    var toastTimer = null;
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 1600);
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+  </script>
+</body>
+</html>

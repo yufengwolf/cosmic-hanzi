@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="390" data-canvas-height="844">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星辰识字 · 关卡选择</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: #080c20;
+    overflow: hidden;
+  }
+
+  .screen { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+  .shade-top { position: absolute; top: 0; left: 0; right: 0; height: 30%; background: linear-gradient(180deg, rgba(6,18,24,.82) 0%, rgba(6,18,24,.42) 60%, rgba(6,18,24,0) 100%); }
+  .shade-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 26%; background: linear-gradient(0deg, rgba(6,18,24,.62) 0%, rgba(6,18,24,0) 100%); }
+  .glow { position: absolute; border-radius: 50%; filter: blur(2px); pointer-events: none; background: radial-gradient(circle, rgba(110,231,245,.8) 0%, rgba(110,231,245,0) 70%); }
+  .glow-1 { width: 130px; height: 130px; top: 30%; left: -40px; opacity: .4; }
+  .glow-2 { width: 80px; height: 80px; bottom: 30%; right: -20px; opacity: .3; }
+
+  .wrap { position: relative; z-index: 2; height: 100%; max-width: 640px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top,0px) + 44px) 22px calc(env(safe-area-inset-bottom,0px) + 18px);
+    display: flex; flex-direction: column; }
+
+  /* ===== 顶部栏 ===== */
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: calc(12px + env(safe-area-inset-top)) 0 12px; position: sticky; top: 0; z-index: 40; background: linear-gradient(180deg, rgba(10,22,34,.94) 0%, rgba(10,22,34,.86) 72%, rgba(10,22,34,0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .back {
+    width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .back:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .back::before {
+    content: ""; width: 11px; height: 11px; transform: rotate(45deg);
+    border-left: 3px solid #fff; border-bottom: 3px solid #fff; margin-left: 4px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4));
+  }
+  .top-title { flex: 1; font-size: 17px; font-weight: 800; letter-spacing: 2px; color: #fff;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+  .unit-count {
+    flex: none; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #cffafe;
+    background: rgba(6,18,24,.45); border: 1.5px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7);
+  }
+  .medal {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    background: rgba(6,18,24,.45); border: 1.5px solid rgba(255,255,255,.4);
+    border-radius: 999px; padding: 5px 12px 5px 6px;
+    cursor: pointer; user-select: none; transition: transform .12s ease, background .12s ease;
+  }
+  .medal:active { transform: scale(.92); background: rgba(6,18,24,.7); }
+  .medal-icon {
+    width: 22px; height: 22px; flex: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #cffafe 0%, #6ee7f5 45%, #22a8c4 100%);
+    box-shadow: 0 0 10px rgba(110,231,245,.9), inset 0 -2px 3px rgba(160,100,10,.5);
+  }
+  .medal-icon svg { width: 13px; height: 13px; }
+  .medal-num { font-size: 13px; font-weight: 800; color: #cffafe; letter-spacing: 1px; }
+  .medal-txt { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); letter-spacing: 1px; }
+
+  /* ===== 关卡按钮网格（长方形圆角大按钮，纵向滚动） ===== */
+  .stage-grid {
+    flex: 1; min-height: 0; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    align-content: start;
+    padding: 2px 0 12px;
+    scrollbar-width: none;
+  }
+  .stage-grid::-webkit-scrollbar { display: none; }
+  .phase-head {
+    grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 10px 14px 6px; border-bottom: 1px solid rgba(110,231,245,.28);
+  }
+  .phase-head .ph-n { font-size: 16px; font-weight: 900; color: #6ee7f5; letter-spacing: 2px; }
+  .phase-head .ph-d { font-size: 12px; font-weight: 800; color: rgba(255,255,255,.72); }
+
+  .stage-btn {
+    position: relative; height: 96px; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; user-select: none; text-decoration: none;
+    transition: transform .12s ease;
+  }
+  .stage-btn:active { transform: scale(.96); }
+  .stage-btn .n { font-size: 22px; font-weight: 900; letter-spacing: 2px; line-height: 1.2; }
+  .stage-btn .w { font-size: 13px; font-weight: 800; letter-spacing: 2px; opacity: .95; }
+
+  /* 已通关：金色 */
+  .sb-done {
+    background: radial-gradient(circle at 30% 18%, #e0fbff 0%, #6ee7f5 45%, #22a8c4 100%);
+    border: 2px solid #b8f5ff;
+    box-shadow: 0 0 0 2px rgba(34,168,196,.4), 0 8px 16px rgba(0,0,0,.35), inset 0 -4px 8px rgba(170,100,10,.35);
+    color: #063b4a; text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+  .sb-done .w { color: #0e7490; }
+  .sb-done::after { content: "✓"; position: absolute; right: 9px; top: 7px; font-size: 15px; font-weight: 900; color: #2e9e52; }
+
+  /* 当前关：蓝色发光 */
+  .sb-current {
+    background: radial-gradient(circle at 30% 18%, #e8f6ff 0%, #7fc4ff 42%, #2f7bff 100%);
+    border: 2px solid #e3f2ff;
+    box-shadow: 0 0 0 2px rgba(41,96,204,.5), 0 0 22px rgba(95,180,255,.75), 0 8px 16px rgba(0,0,0,.35), inset 0 -4px 8px rgba(20,60,150,.3);
+    color: #fff; text-shadow: 0 2px 0 rgba(16,52,120,.55);
+  }
+  .sb-current .w { color: #d8efff; }
+  .sb-current::after { content: "▶"; position: absolute; right: 10px; top: 7px; font-size: 13px; font-weight: 900; color: #fff;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+
+  /* 未解锁：灰色 */
+  .sb-lock {
+    background: linear-gradient(180deg, #9aa7b3 0%, #5d6a76 100%);
+    border: 2px solid #c3ccd4;
+    box-shadow: 0 0 0 2px rgba(70,84,96,.35), 0 8px 16px rgba(0,0,0,.3), inset 0 -4px 8px rgba(40,50,58,.4);
+    color: #e6ecf0; text-shadow: 0 2px 0 rgba(50,60,68,.6);
+  }
+  .sb-lock .w { color: #c9d3da; }
+  .sb-lock::after { content: "🔒"; position: absolute; right: 10px; top: 8px; font-size: 13px; }
+
+  /* ===== 底部关卡卡 ===== */
+  .stage-card {
+    border-radius: 22px; padding: 16px 20px;
+    background: radial-gradient(circle at 85% 15%, rgba(255,255,255,.4) 0%, rgba(255,255,255,.05) 35%, transparent 50%),
+      linear-gradient(180deg, rgba(20,40,52,.82), rgba(10,24,34,.82));
+    border: 1.5px solid rgba(255,255,255,.45);
+    box-shadow: 0 12px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .stage-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .stage-name { font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .stage-sub { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.8); letter-spacing: 1px; }
+  .stage-progress { margin-top: 3px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .stage-progress i { display: block; height: 100%; width: 5%; border-radius: 99px;
+    background: linear-gradient(90deg, #6ee7f5, #38bdf8); box-shadow: 0 0 8px rgba(110,231,245,.8); }
+  .btn-start {
+    flex: none; padding: 12px 18px; border-radius: 18px;
+    font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #063b4a;
+    background: radial-gradient(circle at 30% 20%, #e0fbff 0%, #6ee7f5 45%, #22a8c4 100%);
+    border: 2px solid #b8f5ff;
+    box-shadow: 0 0 0 3px rgba(34,168,196,.5), 0 10px 22px rgba(0,0,0,.4), inset 0 -4px 8px rgba(170,100,10,.35);
+    text-shadow: 0 1px 0 rgba(255,255,255,.5); cursor: pointer;
+  }
+  .btn-start:active { transform: scale(.96); }
+
+  /* ===== 解锁提示弹窗 ===== */
+  .tip-modal {
+    position: absolute; z-index: 20; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(6,18,24,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .tip-modal.show { opacity: 1; pointer-events: auto; }
+  .tm-box {
+    width: 284px; padding: 26px 22px 22px;
+    border-radius: 24px; text-align: center;
+    background: radial-gradient(circle at 30% 18%, #e0fbff 0%, #cffafe 45%, #6ee7f5 100%);
+    border: 3px solid #b8f5ff;
+    box-shadow: 0 0 0 4px rgba(34,168,196,.4), 0 18px 40px rgba(0,0,0,.5), inset 0 -6px 14px rgba(34,168,196,.3);
+  }
+  .tm-icon {
+    width: 46px; height: 46px; margin: 0 auto 12px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #38bdf8, #0891b2);
+    color: #fff; font-size: 26px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 #a85f08;
+  }
+  .tm-title { font-size: 19px; font-weight: 900; color: #1e3a5f; letter-spacing: 2px; }
+  .tm-text { margin-top: 8px; font-size: 14px; font-weight: 700; color: #7a5a20; line-height: 1.6; }
+  .tm-btn {
+    margin-top: 18px; padding: 12px 0; border-radius: 14px;
+    font-size: 16px; font-weight: 900; letter-spacing: 3px; color: #fff;
+    background: linear-gradient(180deg, #62db8c, #2e9e52);
+    border: 2px solid #b8f2cc;
+    box-shadow: 0 0 0 3px rgba(46,158,82,.35), 0 6px 14px rgba(0,0,0,.3), inset 0 -4px 8px rgba(20,110,50,.35);
+    cursor: pointer; user-select: none;
+  }
+  .tm-btn:active { transform: scale(.96); }
+
+  /* ===== 小屏适配（≤370px） ===== */
+  @media (max-width: 370px) {
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    .topbar { gap: 10px; }
+    .back { width: 38px; height: 38px; }
+    .top-title { font-size: 15px; letter-spacing: 1px; }
+    .unit-count { font-size: 11px; padding: 3px 8px; }
+    .medal { padding: 4px 9px 4px 5px; }
+    .medal-icon { width: 18px; height: 18px; }
+    .medal-icon svg { width: 11px; height: 11px; }
+    .medal-num { font-size: 12px; }
+    .stage-grid { gap: 14px; }
+    .stage-btn { height: 84px; }
+    .stage-btn .n { font-size: 19px; }
+    .stage-btn .w { font-size: 12px; }
+    .stage-card { padding: 12px 14px; gap: 10px; }
+    .stage-name { font-size: 15px; }
+    .stage-sub { font-size: 11.5px; }
+    .btn-start { font-size: 14px; padding: 10px 16px; letter-spacing: 2px; }
+  }
+
+  /* ===== iPad 适配：更多列、更大按钮 ===== */
+  @media (min-width: 700px) {
+    .wrap { max-width: 760px; padding-top: calc(env(safe-area-inset-top,0px) + 60px); }
+    .top-title { font-size: 24px; }
+    .unit-count { font-size: 15px; padding: 6px 14px; }
+    .back { width: 54px; height: 54px; }
+    .medal-icon { width: 28px; height: 28px; }
+    .medal-icon svg { width: 17px; height: 17px; }
+    .medal-num { font-size: 16px; }
+    .stage-grid { grid-template-columns: repeat(4, 1fr); gap: 24px; }
+    .stage-btn { height: 118px; border-radius: 24px; }
+    .stage-btn .n { font-size: 26px; }
+    .stage-btn .w { font-size: 16px; }
+    .sb-done::after, .sb-current::after { font-size: 18px; right: 12px; top: 10px; }
+    .sb-lock::after { font-size: 17px; right: 12px; top: 10px; }
+    .stage-card { padding: 22px 26px; border-radius: 28px; }
+    .stage-name { font-size: 22px; }
+    .stage-sub { font-size: 15px; }
+    .stage-progress { height: 9px; }
+    .btn-start { font-size: 21px; padding: 15px 32px; }
+  }
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+  <script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <div class="screen">
+    <img class="bg" src="assets/bg-battlefield.jpg" alt="">
+    <div class="shade-top"></div>
+    <div class="shade-bottom"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <div class="wrap">
+      <!-- 顶部 -->
+      <header class="topbar home-actions">
+        <div class="back" onclick="location.href='index.html'"></div>
+        <div class="top-title" id="unitTitle">星辰闯关</div>
+        <div class="medal" onclick="location.href='medal.html'" title="查看勋章">
+          <div class="medal-icon">
+            <svg viewBox="0 0 24 24" fill="#fff" stroke="#0f7a8c" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 8.8l6.1-.7z"/>
+            </svg>
+          </div>
+          <span class="medal-num" id="medalNum">0</span><span class="medal-txt">枚勋章</span>
+        </div>
+      </header>
+
+      <!-- 关卡按钮列表 -->
+      <main class="stage-grid" id="stageGrid"></main>
+    </div>
+
+    <!-- 解锁提示弹窗 -->
+    <div class="tip-modal" id="tipModal">
+      <div class="tm-box">
+        <div class="tm-icon">!</div>
+        <div class="tm-title">关卡未解锁</div>
+        <div class="tm-text">先通关前面的关卡，才能挑战这一关哦</div>
+        <div class="tm-btn" onclick="closeTipModal()">知道了</div>
+      </div>
+    </div>
+  </div>
+  <script src="game-rules.js"></script>
+  <script src="medal-data.js"></script>
+  <script src="word-bank.js"></script>
+  <script>
+    // ===== 双入口独立赛道：qimeng 启蒙闯关 / xiaoxue 小学闯关 =====
+    var params = new URLSearchParams(location.search);
+    var TRACK = GAME.trackId(params.get('track'));
+    var INFO = GAME.trackInfo(TRACK);
+    var STAGE_COUNT = INFO.count;   // 本赛道本地关号 1..N
+    var DONE_COUNT = 0;             // 已通关关数（按本赛道字集动态判定）
+    var CURRENT_STAGE = 1;          // 当前可玩的关
+
+    document.getElementById('unitTitle').textContent = INFO.name + ' · ' + STAGE_COUNT + '关';
+
+    // ===== 关卡进度：按赛道字集与认读记录动态判定（两条赛道共用存储但字集不重叠） =====
+    var progKey = 'hz_progress_' + (function(){ try { return localStorage.getItem('hz_current') || '小朋友1'; } catch (e) { return '小朋友1'; } })();
+    var progArr = [];
+    try { progArr = JSON.parse(localStorage.getItem(progKey) || '[]'); } catch (e) {}
+    var marked = {};
+    for (var pi = 0; pi < progArr.length; pi++) marked[progArr[pi].c] = true;
+    for (var s = 1; s <= STAGE_COUNT; s++) {
+      var words = GAME.stageInfo(GAME.localToGlobalStage(TRACK, s)).words;
+      var all = true;
+      for (var j = 0; j < words.length; j++) if (!marked[words[j]]) { all = false; break; }
+      if (!all) break;
+      DONE_COUNT = s;
+    }
+    CURRENT_STAGE = Math.min(DONE_COUNT + 1, STAGE_COUNT);
+
+    // ===== 勋章数：统一走 game-rules.js（每认 50 字 1 级，每升 2 级 1 枚勋章） =====
+    document.getElementById('medalNum').textContent =
+      window.GAME ? GAME.stats().medal : 0;
+
+    // ===== 生成关卡按钮（按阶段分组，关号为本赛道本地序号） =====
+    var grid = document.getElementById('stageGrid');
+    for (var i = 1; i <= STAGE_COUNT; i++) {
+      var globalStage = GAME.localToGlobalStage(TRACK, i);
+      var info = GAME.stageInfo(globalStage);
+      var segStart = GAME.globalToLocalStage(TRACK, info.phase.from);
+      var segEnd = GAME.globalToLocalStage(TRACK, info.phase.to);
+      if (i === segStart) {
+        var head = document.createElement('div');
+        head.className = 'phase-head';
+        head.innerHTML = '<span class="ph-n">' + info.phase.name + '</span><span class="ph-d">'
+          + '第' + segStart + '–' + segEnd + '关</span>';
+        grid.appendChild(head);
+      }
+      var cls = i <= DONE_COUNT ? 'sb-done' : (i === CURRENT_STAGE ? 'sb-current' : 'sb-lock');
+      var btn = document.createElement('a');
+      btn.className = 'stage-btn ' + cls;
+      btn.setAttribute('data-stage', i);
+      btn.style.setProperty('--lv', String(180 + (i * 17) % 150));
+      var n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = '第' + i + '关';
+      var w = document.createElement('span');
+      w.className = 'w';
+      w.textContent = info.total + '字';
+      btn.appendChild(n);
+      btn.appendChild(w);
+      btn.addEventListener('click', function(){
+        if (this.classList.contains('sb-lock')) {
+          showTipModal();
+          return;
+        }
+        location.href = 'word-test.html?track=' + TRACK + '&stage=' + this.getAttribute('data-stage');
+      });
+      grid.appendChild(btn);
+    }
+
+    // ===== 解锁提示弹窗 =====
+    function showTipModal() {
+      document.getElementById('tipModal').classList.add('show');
+    }
+    function closeTipModal() {
+      document.getElementById('tipModal').classList.remove('show');
+    }
+    if (new URLSearchParams(location.search).get('tip') === '1') showTipModal();
+
+    // ===== 开始闯关（当前关） =====
+    function startStage() {
+      location.href = 'word-test.html?track=' + TRACK + '&stage=' + CURRENT_STAGE;
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+  </script>
+</body>
+</html>

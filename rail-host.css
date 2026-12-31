@@ -1,0 +1,24 @@
+/* 星辰识字 · yufeng 共享侧栏宿主适配（单一来源：yufeng/rail.js + rail.css） */
+:root {
+  --bg: #060b1e;
+  --surface: #101b3a;
+  --surface-hover: #1a2b52;
+  --border: rgba(126, 214, 255, .22);
+  --border-strong: rgba(126, 214, 255, .45);
+  --text: #e8f7ff;
+  --text-soft: #bcd9f2;
+  --muted: #88a6c8;
+  --accent: #6ee7f5;
+  --grad: linear-gradient(135deg, #7ff0e4 0%, #6ee7f5 45%, #a78bfa 100%);
+  --font-display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --rail-w: 244px;
+}
+body { padding-left: var(--rail-w); }
+body.rail-collapsed { --rail-w: 92px; }
+/* 全屏容器改用内容区宽度，避免 100vw 被左侧栏挤出横向滚动 */
+.screen { width: 100%; }
+@media (max-width: 860px) {
+  body { padding-left: 0; }
+  /* 移动端汉堡按钮由 rail.js 插入 .topbar.home-actions 顶栏槽内，不覆盖返回键 */
+  .topbar { flex-wrap: nowrap; }
+}

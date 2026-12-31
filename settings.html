@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>设置 · 星辰识字</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #080c20; color: #fff;
+    overflow-x: hidden;
+  }
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: url('assets/bg-battlefield.jpg') center 30% / cover no-repeat;
+  }
+  .shade-top { position: fixed; top: 0; left: 0; right: 0; height: 34%; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(6,18,24,.82) 0%, rgba(6,18,24,.4) 60%, rgba(6,18,24,0) 100%); }
+  .wrap {
+    position: relative; z-index: 2;
+    max-width: 640px; margin: 0 auto; padding: 0 16px 34px;
+  }
+  /* 顶部栏 */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: calc(24px + env(safe-area-inset-top)) 2px 16px; position: sticky; top: 0; z-index: 40; background: linear-gradient(180deg, rgba(10,22,34,.94) 0%, rgba(10,22,34,.86) 72%, rgba(10,22,34,0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .back { width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease, background .15s ease; }
+  .back:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .back::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg);
+    border-left: 3px solid #fff; border-bottom: 3px solid #fff; margin-left: 4px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .top-title { flex: 1; font-size: 19px; font-weight: 900; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+
+  .panel {
+    border-radius: 26px; padding: 20px 16px 8px;
+    background: rgba(8,20,28,.66);
+    border: 1.5px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  }
+  .panel-title { font-size: 14px; font-weight: 800; letter-spacing: 2px; color: #cffafe;
+    padding: 0 8px 12px; display: flex; align-items: center; gap: 8px; }
+  .panel-title::before { content: ""; width: 6px; height: 16px; border-radius: 3px;
+    background: linear-gradient(180deg, #6ee7f5, #22a8c4); }
+
+  /* 用户列表 */
+  .user-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 8px;
+    border-top: 1px solid rgba(255,255,255,.1);
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  .user-row:active { background: rgba(255,255,255,.06); }
+  .u-avatar {
+    width: 52px; height: 52px; flex: none; border-radius: 50%;
+    object-fit: cover; object-position: center top;
+    border: 2px solid rgba(255,255,255,.65);
+    box-shadow: 0 4px 10px rgba(0,0,0,.3);
+  }
+  .u-info { flex: 1; min-width: 0; }
+  .u-info .n { font-size: 17px; font-weight: 900; color: #fff; letter-spacing: 1px; }
+  .u-info .d { margin-top: 2px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.6); letter-spacing: .5px; }
+  .u-cur {
+    flex: none; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+    color: #063b4a; background: #6ee7f5;
+    border-radius: 999px; padding: 4px 12px;
+  }
+  .u-cur.none {
+    color: rgba(255,255,255,.7); background: rgba(255,255,255,.16);
+  }
+  .u-ops { flex: none; display: flex; align-items: center; gap: 6px; }
+  .u-op {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .u-op svg { width: 16px; height: 16px; }
+  .u-op.edit { background: rgba(143,208,255,.18); border: 1px solid rgba(255,255,255,.28); }
+  .u-op.edit:active { transform: scale(.88); background: rgba(143,208,255,.34); }
+  .u-op.del { background: rgba(224,75,57,.18); border: 1px solid rgba(255,255,255,.28); }
+  .u-op.del:active { transform: scale(.88); background: rgba(224,75,57,.4); }
+
+  /* 添加用户 */
+  .add-row {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 14px 8px 6px;
+    padding: 16px;
+    border-radius: 18px;
+    border: 2px dashed rgba(255,255,255,.4);
+    color: #cffafe;
+    font-size: 16px; font-weight: 900; letter-spacing: 2px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .add-row:active { background: rgba(255,255,255,.08); border-color: #6ee7f5; }
+  .add-row svg { width: 20px; height: 20px; stroke: #6ee7f5; }
+  /* 无账号引导 */
+  .user-empty { margin: 30px 8px 6px; padding: 30px 16px; text-align: center;
+    border-radius: 18px; background: rgba(255,255,255,.06);
+    border: 1.5px solid rgba(255,255,255,.18);
+    color: rgba(255,255,255,.85); font-size: 16px; font-weight: 800; line-height: 1.9; letter-spacing: 1px; }
+
+  .tip-line { margin-top: 20px; text-align: center; font-size: 12px; font-weight: 700;
+    color: rgba(255,255,255,.6); letter-spacing: 1px; }
+
+  /* 帮助与关于 入口 */
+  .entry-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 15px 8px;
+    border-top: 1px solid rgba(255,255,255,.1);
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  .entry-row:first-of-type { border-top: none; }
+  .entry-row:active { background: rgba(255,255,255,.06); }
+  .e-ic { width: 42px; height: 42px; flex: none; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 900;
+    box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+  .e-ic.gold { background: linear-gradient(180deg, #6ee7f5, #22a8c4); color: #063b4a; }
+  .e-ic.blue { background: linear-gradient(180deg, #8fd0ff, #4d95f5); color: #123a6d; }
+  .e-info { flex: 1; min-width: 0; }
+  .e-info .n { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 1px; }
+  .e-info .d { margin-top: 2px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.6); letter-spacing: .5px; }
+  .switch { position: relative; width: 50px; height: 30px; border-radius: 15px; background: #94a3c8; transition: background .2s; flex: none; cursor: pointer; }
+  .switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: left .2s; }
+  .switch.on { background: linear-gradient(180deg, #5eead4, #22a8c4); }
+  .switch.on i { left: 23px; }
+  .hd-btn {
+    flex: none; padding: 8px 12px; border-radius: 12px; white-space: nowrap;
+    font-size: 12px; font-weight: 900; letter-spacing: .5px; color: #063b4a;
+    background: linear-gradient(180deg, #a5f3fc, #38bdf8); border: 1.5px solid #b8f5ff;
+    cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.25);
+  }
+  .hd-btn:active { transform: scale(.94); }
+  .hd-btn.busy { color: #e6f6ff; background: linear-gradient(180deg, #2563eb, #1e3a8a); border-color: #7fb8ff; }
+  .e-arrow { flex: none; font-size: 22px; font-weight: 900; color: rgba(255,255,255,.45); }
+
+  /* 弹窗 */
+  .mask {
+    position: fixed; inset: 0; z-index: 80; display: none;
+    background: rgba(4,10,16,.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 30px;
+  }
+  .mask.show { display: flex; }
+  .dialog {
+    width: 100%; max-width: 420px;
+    background: linear-gradient(180deg, #f0f8ff, #e4f3ff);
+    border-radius: 26px;
+    border: 2px solid #6ee7f5;
+    box-shadow: 0 18px 50px rgba(0,0,0,.45);
+    padding: 26px 22px 20px;
+  }
+  .dialog h3 { font-size: 20px; font-weight: 900; color: #15304a; text-align: center; letter-spacing: 2px; }
+  .dialog .sub { margin-top: 6px; font-size: 13px; font-weight: 700; color: rgba(74,50,8,.7);
+    text-align: center; letter-spacing: 1px; }
+  .dialog input {
+    display: block; width: 100%; margin-top: 18px;
+    padding: 14px 16px;
+    border: 2px solid #e6d9b8; border-radius: 14px;
+    background: #fff; color: #15304a;
+    font-size: 18px; font-weight: 800; letter-spacing: 2px; text-align: center;
+    outline: none;
+  }
+  .dialog input:focus { border-color: #22a8c4; }
+
+  /* 添加用户：性别 + 头像选择 */
+  .gen-row { display: flex; gap: 12px; margin-top: 18px; }
+  .gen-chip { flex: 1; text-align: center; padding: 12px 0; border-radius: 14px;
+    font-size: 16px; font-weight: 900; letter-spacing: 2px; cursor: pointer;
+    background: rgba(122,74,5,.08); color: rgba(74,50,8,.6);
+    border: 2px solid transparent; transition: all .15s ease; }
+  .gen-chip.sel { background: linear-gradient(180deg,#6ee7f5,#22a8c4); color: #063b4a;
+    border-color: #e0a823; box-shadow: 0 3px 10px rgba(34,168,196,.3); }
+  .av-t { margin-top: 16px; font-size: 13px; font-weight: 800; color: rgba(74,50,8,.65); letter-spacing: 1px; }
+  .av-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+  .av-item { position: relative; aspect-ratio: 1; border-radius: 16px; cursor: pointer; overflow: hidden;
+    border: 3px solid transparent; box-shadow: 0 2px 6px rgba(120,95,40,.15);
+    transition: transform .12s ease, border-color .15s ease; }
+  .av-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av-item.sel { border-color: #22a8c4;
+    box-shadow: 0 0 0 3px rgba(237,164,28,.35), 0 4px 12px rgba(34,168,196,.3);
+    transform: scale(1.03); }
+  .dialog input#newName { margin-top: 16px; }
+
+  /* 用户行性别标签 */
+  .u-gender { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 800; letter-spacing: 1px; vertical-align: 2px; }
+  .u-gender.boy { color: #2e6fd8; background: rgba(63,131,248,.16); }
+  .u-gender.girl { color: #d84e8f; background: rgba(255,120,180,.16); }
+
+  .dlg-btns { display: flex; gap: 12px; margin-top: 18px; }
+  .dlg-btns div {
+    flex: 1; text-align: center; padding: 14px 0;
+    border-radius: 14px; font-size: 17px; font-weight: 900; letter-spacing: 2px;
+    cursor: pointer;
+  }
+  .dlg-cancel { background: rgba(122,74,5,.12); color: #063b4a; }
+  .dlg-ok { background: linear-gradient(180deg, #38bdf8, #0891b2); color: #fff;
+    box-shadow: 0 4px 0 #0f7a8c, 0 6px 14px rgba(34,168,196,.35); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 99;
+    background: rgba(12,22,32,.92); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: 1px;
+    padding: 12px 22px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    border: 1px solid rgba(255,255,255,.2); white-space: nowrap; display: none;
+  }
+
+  @media (max-width: 370px) {
+    .back { width: 36px; height: 36px; }
+    .u-avatar { width: 46px; height: 46px; }
+    .u-info .n { font-size: 15px; }
+  }
+  @media (min-width: 700px) {
+    .back { width: 54px; height: 54px; }
+    .top-title { font-size: 26px; }
+    .panel { padding: 26px 24px 10px; }
+    .user-row { padding: 18px 10px; }
+    .u-avatar { width: 68px; height: 68px; }
+    .u-info .n { font-size: 22px; }
+    .add-row { padding: 20px; font-size: 19px; }
+    .entry-row { padding: 20px 10px; }
+    .e-ic { width: 54px; height: 54px; font-size: 24px; border-radius: 15px; }
+    .e-info .n { font-size: 21px; }
+    .e-info .d { font-size: 14px; }
+    .e-arrow { font-size: 28px; }
+  }
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+  <script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <div class="bg"></div>
+  <div class="shade-top"></div>
+  <div class="wrap">
+    <header class="topbar home-actions">
+      <div class="back" onclick="history.back()"></div>
+      <div class="top-title">设置</div>
+    </header>
+
+    <!-- 用户管理 -->
+    <div class="panel">
+      <div class="panel-title">用户管理 · 多孩档案</div>
+      <div id="userList"></div>
+      <div class="add-row" onclick="openDialog()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        添加用户
+      </div>
+    </div>
+
+    <!-- 朗读设置 -->
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title">朗读</div>
+      <div class="entry-row" onclick="toggleVoice()">
+        <span class="e-ic gold">🔊</span>
+        <div class="e-info">
+          <div class="n">点字发音</div>
+          <div class="d">点击单字、组词与天体名时朗读</div>
+        </div>
+        <span class="switch on" id="voiceSwitch"><i></i></span>
+      </div>
+      <div class="entry-row" onclick="testVoice()">
+        <span class="e-ic blue">🎧</span>
+        <div class="e-info">
+          <div class="n">试听发音</div>
+          <div class="d">使用设备自带中文语音 · 无需下载</div>
+        </div>
+        <span class="e-arrow">›</span>
+      </div>
+    </div>
+
+    <!-- 图片与缓存 -->
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title">图片与离线缓存</div>
+      <div class="entry-row">
+        <span class="e-ic blue">🖼</span>
+        <div class="e-info">
+          <div class="n">图鉴画质 · <span id="qualityLabel">普通版</span></div>
+          <div class="d" id="hdStatus">默认使用普通版；需要高清版（768×1024）可手动下载，约 225 MB</div>
+        </div>
+        <div class="hd-btn" id="hdBtn">下载高清版</div>
+      </div>
+    </div>
+
+    <!-- 使用与数据 -->
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title">使用与数据</div>
+      <div class="entry-row" onclick="location.href='usage.html'">
+        <span class="e-ic gold">?</span>
+        <div class="e-info">
+          <div class="n">星辰玩法说明</div>
+          <div class="d">星徽章 · 天体图鉴卡 · 闯关规则</div>
+        </div>
+        <span class="e-arrow">›</span>
+      </div>
+      <div class="entry-row" onclick="askClearCache()">
+        <span class="e-ic gold">↻</span>
+        <div class="e-info">
+          <div class="n">清理离线资源</div>
+          <div class="d">重新加载星图素材与发音，不清除认字记录</div>
+        </div>
+        <span class="e-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="tip-line">每位小探险家独立档案 · 认星进度互不干扰</div>
+  </div>
+
+  <!-- 添加用户弹窗 -->
+  <div class="mask" id="mask">
+    <div class="dialog">
+      <h3>添加小朋友</h3>
+      <div class="sub">设置昵称、性别，选一个喜欢的头像</div>
+      <div class="gen-row" id="genRow">
+        <div class="gen-chip boy sel" data-g="boy" onclick="pickGender('boy')">男孩</div>
+        <div class="gen-chip girl" data-g="girl" onclick="pickGender('girl')">女孩</div>
+      </div>
+      <input id="newName" maxlength="8" placeholder="输入昵称，例如：大宝" onkeydown="if(event.key==='Enter')confirmAdd()">
+      <div class="av-t">选择头像</div>
+      <div class="av-grid" id="avGrid"></div>
+      <div class="dlg-btns">
+        <div class="dlg-cancel" onclick="closeDialog()">取消</div>
+        <div class="dlg-ok" onclick="confirmAdd()">添加</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清理缓存确认弹窗 -->
+  <div class="mask" id="maskCache">
+    <div class="dialog">
+      <h3>清理缓存</h3>
+      <div class="sub">将删除已缓存的星图页面与天体图片，随后自动刷新重新加载。认星进度、勋章与图鉴收藏不会丢失。</div>
+      <div class="dlg-btns">
+        <div class="dlg-cancel" onclick="closeCacheDialog()">取消</div>
+        <div class="dlg-ok" onclick="doClearCache()">清理并重新加载</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑档案弹窗 -->
+  <div class="mask" id="maskEdit">
+    <div class="dialog">
+      <h3>编辑档案</h3>
+      <div class="sub">修改昵称、性别和头像</div>
+      <div class="gen-row" id="genRowEdit">
+        <div class="gen-chip boy" data-g="boy" onclick="pickGenderEdit('boy')">男孩</div>
+        <div class="gen-chip girl" data-g="girl" onclick="pickGenderEdit('girl')">女孩</div>
+      </div>
+      <input id="editName" maxlength="8" placeholder="输入新昵称" onkeydown="if(event.key==='Enter')confirmEdit()">
+      <div class="av-t">选择头像</div>
+      <div class="av-grid" id="avGridEdit"></div>
+      <div class="dlg-btns">
+        <div class="dlg-cancel" onclick="closeEdit()">取消</div>
+        <div class="dlg-ok" onclick="confirmEdit()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div class="mask" id="maskDel">
+    <div class="dialog" style="border-color:#ff9d8a; background:linear-gradient(180deg,#fff6f4,#ffeae5);">
+      <h3 style="color:#a8321f;">删除用户</h3>
+      <div class="sub" id="delMsg" style="color:rgba(168,50,31,.75);">删除后将清空该孩子的认星记录</div>
+      <div class="dlg-btns">
+        <div class="dlg-cancel" onclick="closeDelete()">取消</div>
+        <div class="dlg-ok" style="background:linear-gradient(180deg,#ff8a7a,#e04b39); box-shadow:0 4px 0 #a8321f, 0 6px 14px rgba(224,75,57,.35);" onclick="confirmDelete()">删除</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="game-rules.js"></script>
+  <script>
+    var AVATARS = {
+      ultraman_gold: 'avatars/ultraman_gold.webp',
+      warrior_gold: 'avatars/warrior_gold.webp',
+      warrior_fire: 'avatars/warrior_fire.webp',
+      warrior_wind: 'avatars/warrior_wind.webp',
+      girl_moon: 'avatars/girl_moon.webp',
+      girl_sakura: 'avatars/girl_sakura.webp',
+      girl_star: 'avatars/girl_star.webp',
+      golden: 'avatars/ultraman_gold.webp',
+    };
+    var STORE = 'hz_users', CUR = 'hz_current';
+    var VOICE_KEY = 'hz_voice_enabled';
+    function voiceOn() { return localStorage.getItem(VOICE_KEY) !== '0'; }
+    function syncVoiceSwitch() {
+      var sw = document.getElementById('voiceSwitch');
+      if (sw) sw.classList.toggle('on', voiceOn());
+    }
+    function toggleVoice() {
+      var on = voiceOn();
+      localStorage.setItem(VOICE_KEY, on ? '0' : '1');
+      syncVoiceSwitch();
+      showToast(on ? '已关闭发音' : '已开启发音');
+    }
+    function testVoice() {
+      if (!voiceOn()) { showToast('请先开启点字发音'); return; }
+      if (window.HZ_AUDIO) HZ_AUDIO.playText('火卫一，恒星，黑洞');
+      else if (window.speechSynthesis) {
+        try {
+          speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance('火卫一，恒星，黑洞');
+          u.lang = 'zh-CN'; u.rate = 0.95;
+          speechSynthesis.speak(u);
+        } catch (e) { showToast('当前浏览器不支持语音朗读'); }
+      } else showToast('当前浏览器不支持语音朗读');
+    }
+    /* 图片画质：默认普通版；高清版由用户手动下载，默认不预载 */
+    var HD_MB = 225.0, HD_COUNT = 2459;
+    function hdOn() { return localStorage.getItem('hz_hd_downloading') === '1'; }
+    function hdReady() { return localStorage.getItem('hz_hd_ready') === '1'; }
+    function swSend(type) {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.ready.then(function(reg) {
+        var sw = reg.active || navigator.serviceWorker.controller;
+        if (sw) sw.postMessage({ type: type });
+      }).catch(function() {});
+    }
+    function cacheStats() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.ready.then(function(reg) {
+        var sw = reg.active;
+        if (!sw) return;
+        var ch = new MessageChannel();
+        ch.port1.onmessage = function(e) {
+          var d = e.data || {};
+          if (d.hdTotal && d.hd >= d.hdTotal) localStorage.setItem('hz_hd_ready', '1');
+          syncImgPanel(d.hd || 0, d.hdTotal || HD_COUNT);
+        };
+        sw.postMessage({ type: 'hz-cache-stats' }, [ch.port2]);
+      }).catch(function() {});
+    }
+    function syncImgPanel(downloaded, total) {
+      var hd = localStorage.getItem('hz_img_quality') === 'hd';
+      var busy = hdOn();
+      var ready = hdReady() || (total && downloaded >= total);
+      document.getElementById('qualityLabel').textContent = hd ? '高清版' : '普通版';
+      var btn = document.getElementById('hdBtn');
+      var st = document.getElementById('hdStatus');
+      btn.classList.toggle('busy', busy);
+      if (busy) {
+        btn.textContent = '停止下载';
+        st.textContent = '正在后台下载高清图 ' + downloaded + '/' + total + ' 张 · 约 ' + HD_MB + ' MB';
+      } else if (ready) {
+        btn.textContent = hd ? '切回普通版' : '使用高清版';
+        st.textContent = '高清版已下载 · 约 ' + HD_MB + ' MB，当前为' + (hd ? '高清版' : '普通版');
+      } else {
+        btn.textContent = '下载高清版';
+        st.textContent = '默认使用普通版；需要高清版（768×1024）可手动下载，约 ' + HD_MB + ' MB';
+      }
+    }
+    function onHdButton() {
+      if (hdOn()) {
+        localStorage.setItem('hz_hd_downloading', '0');
+        swSend('hz-hd-stop');
+        syncImgPanel(0, 0);
+        showToast('已停止高清图下载');
+        cacheStats();
+        return;
+      }
+      if (hdReady()) {
+        var hd = localStorage.getItem('hz_img_quality') === 'hd';
+        localStorage.setItem('hz_img_quality', hd ? 'normal' : 'hd');
+        syncImgPanel(0, 0);
+        showToast(hd ? '已切回普通版' : '已切换高清版');
+        return;
+      }
+      localStorage.setItem('hz_hd_downloading', '1');
+      swSend('hz-hd-prefetch');
+      syncImgPanel(0, HD_COUNT);
+      showToast('开始后台下载高清图，约 ' + HD_MB + ' MB');
+    }
+    document.getElementById('hdBtn').addEventListener('click', onHdButton);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function(e) {
+        var d = e.data;
+        if (!d || d.type !== 'hz-hd-progress') return;
+        var mb = (d.doneBytes || 0) / 1048576;
+        if (d.done >= d.total) {
+          localStorage.setItem('hz_hd_downloading', '0');
+          localStorage.setItem('hz_hd_ready', '1');
+        }
+        syncImgPanel(d.done, d.total);
+        document.getElementById('hdStatus').textContent =
+          '高清图已下载 ' + d.done + '/' + d.total + ' 张 · ' + mb.toFixed(1) + ' / ' + HD_MB + ' MB';
+      });
+    }
+    var AVATAR_SEQ = ['ultraman_gold', 'warrior_gold', 'warrior_fire', 'warrior_wind', 'girl_moon', 'girl_sakura', 'girl_star'];
+    var AVATAR_LIST = [
+      { id: 'ultraman_gold', src: 'avatars/ultraman_gold.webp',  g: 'boy' },
+      { id: 'warrior_gold',  src: 'avatars/warrior_gold.webp',  g: 'boy' },
+      { id: 'warrior_fire',  src: 'avatars/warrior_fire.webp',  g: 'boy' },
+      { id: 'warrior_wind',  src: 'avatars/warrior_wind.webp',  g: 'boy' },
+      { id: 'girl_moon',     src: 'avatars/girl_moon.webp',     g: 'girl' },
+      { id: 'girl_sakura',   src: 'avatars/girl_sakura.webp',   g: 'girl' },
+      { id: 'girl_star',     src: 'avatars/girl_star.webp',     g: 'girl' }
+    ];
+    var curGender = 'boy', curAvatar = 'warrior_gold';
+
+    function loadAll() {
+      var u = [];
+      try { u = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
+      // 不再预置默认账号：首次使用必须先创建用户
+      if (!Array.isArray(u) || !u.length) u = [];
+      return u;
+    }
+    function saveAll(u) {
+      try { localStorage.setItem(STORE, JSON.stringify(u)); return true; }
+      catch (e) { return false; }
+    }
+
+    /* ===== 账号关联数据：识字进度 / 已获卡片 / 已测字 =====
+       现有版本用昵称作为数据 key。改名时必须同步迁移，否则旧数据会与新昵称脱节。
+       三处数据均先写新 key，账号信息保存成功后才删除旧 key；任一步失败则回滚。 */
+    var USER_DATA_PREFIXES = ['hz_progress_', 'hz_tested_', 'hz_atlas_', 'hz_atlas_state_', 'hz_cards_', 'hz_extra_cards_'];
+
+    function mergeUserDataValue(prefix, oldValue, newValue) {
+      if (oldValue === null) return newValue;
+      if (newValue === null) return oldValue;
+      var oldArr, newArr;
+      try {
+        oldArr = JSON.parse(oldValue);
+        newArr = JSON.parse(newValue);
+      } catch (e) { return null; }
+      if (!Array.isArray(oldArr) || !Array.isArray(newArr)) return null;
+
+      if (prefix === 'hz_progress_') {
+        var map = {}, order = [];
+        function addProgress(it, overwrite) {
+          var id = (it && typeof it === 'object' && it.c != null)
+            ? String(it.c)
+            : ('raw|' + JSON.stringify(it));
+          if (!map[id]) order.push(id);
+          if (overwrite || !map[id]) map[id] = it;
+        }
+        for (var i = 0; i < newArr.length; i++) addProgress(newArr[i], true);
+        for (var j = 0; j < oldArr.length; j++) addProgress(oldArr[j], true); // 改名账号自己的记录优先
+        var progress = [];
+        for (var k = 0; k < order.length; k++) progress.push(map[order[k]]);
+        return JSON.stringify(progress);
+      }
+
+      var seen = {}, merged = [];
+      for (var n = 0; n < newArr.length; n++) {
+        var nk = JSON.stringify(newArr[n]);
+        if (!seen[nk]) { seen[nk] = 1; merged.push(newArr[n]); }
+      }
+      for (var o = 0; o < oldArr.length; o++) {
+        var ok = JSON.stringify(oldArr[o]);
+        if (!seen[ok]) { seen[ok] = 1; merged.push(oldArr[o]); }
+      }
+      return JSON.stringify(merged);
+    }
+
+    function rollbackUserRename(tx) {
+      for (var key in tx.backups) {
+        var value = tx.backups[key];
+        try {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch (e) {}
+      }
+    }
+
+    function beginUserRename(oldName, newName) {
+      var tx = { backups: {}, sources: [] };
+      try {
+        for (var i = 0; i < USER_DATA_PREFIXES.length; i++) {
+          var prefix = USER_DATA_PREFIXES[i];
+          var oldKey = prefix + oldName;
+          var newKey = prefix + newName;
+          var oldValue = localStorage.getItem(oldKey);
+          if (oldValue === null) continue;
+          var newValue = localStorage.getItem(newKey);
+          var merged = mergeUserDataValue(prefix, oldValue, newValue);
+          if (merged === null) { rollbackUserRename(tx); return null; }
+          if (merged !== newValue) {
+            tx.backups[newKey] = newValue;
+            localStorage.setItem(newKey, merged);
+          }
+          tx.sources.push(oldKey);
+        }
+        return tx;
+      } catch (e) {
+        rollbackUserRename(tx);
+        return null;
+      }
+    }
+
+    function finishUserRename(tx) {
+      for (var i = 0; i < tx.sources.length; i++) {
+        try { localStorage.removeItem(tx.sources[i]); } catch (e) {}
+      }
+    }
+
+    function clearUserData(name) {
+      for (var i = 0; i < USER_DATA_PREFIXES.length; i++) {
+        try { localStorage.removeItem(USER_DATA_PREFIXES[i] + name); } catch (e) {}
+      }
+    }
+
+    function render() {
+      var u = loadAll();
+      var box = document.getElementById('userList');
+      // 没有账号：引导创建（自动弹出创建窗口）
+      if (!u.length) {
+        box.innerHTML = '<div class="user-empty">还没有账号<br>请先创建你的第一个账号</div>';
+        if (!window.__hzFirstOpen) {
+          window.__hzFirstOpen = true;
+          setTimeout(openDialog, 400);
+        }
+        return;
+      }
+      var cur = localStorage.getItem(CUR) || u[0].name;
+      box.innerHTML = '';
+      for (var i = 0; i < u.length; i++) {
+        var row = document.createElement('div');
+        row.className = 'user-row';
+        row.onclick = (function(idx){
+          return function(){ switchUser(idx); };
+        })(i);
+        var isCur = u[i].name === cur;
+        var g = u[i].gender || '';
+        var gTag = g === 'girl' ? '<span class="u-gender girl">女孩</span>'
+                  : g === 'boy' ? '<span class="u-gender boy">男孩</span>' : '';
+        row.innerHTML =
+          '<img class="u-avatar" src="' + (AVATARS[u[i].avatar] || AVATARS.warrior_gold) + '" alt="头像">' +
+          '<div class="u-info"><div class="n">' + esc(u[i].name) + gTag + '</div>' +
+          '<div class="d">' + (isCur ? '当前正在使用的档案' : '点击切换到此档案') + '</div></div>' +
+          '<div class="u-cur' + (isCur ? '' : ' none') + '">' + (isCur ? '当前' : '切换') + '</div>' +
+          '<div class="u-ops">' +
+            '<div class="u-op edit" title="编辑档案" onclick="event.stopPropagation();openEdit(' + i + ')">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>' +
+              '</svg></div>' +
+            '<div class="u-op del" title="删除账号" onclick="event.stopPropagation();openDelete(' + i + ')">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
+              '</svg></div>' +
+          '</div>';
+        box.appendChild(row);
+      }
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function(c){
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+
+    function switchUser(idx) {
+      var u = loadAll();
+      if (idx < 0 || idx >= u.length) return;
+      localStorage.setItem(CUR, u[idx].name);
+      render();
+      showToast('已切换到「' + u[idx].name + '」');
+    }
+
+    function openDialog() {
+      document.getElementById('mask').classList.add('show');
+      document.getElementById('newName').value = '';
+      curGender = 'boy';
+      curAvatar = 'warrior_gold';
+      syncGenChips();
+      renderAvGrid();
+      setTimeout(function(){ document.getElementById('newName').focus(); }, 60);
+    }
+    function closeDialog() { document.getElementById('mask').classList.remove('show'); }
+
+    function syncGenChips() {
+      var chips = document.querySelectorAll('#genRow .gen-chip');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].className = 'gen-chip ' + chips[i].getAttribute('data-g') +
+          (chips[i].getAttribute('data-g') === curGender ? ' sel' : '');
+      }
+    }
+    function pickGender(g) {
+      curGender = g;
+      syncGenChips();
+      // 性别切换时，若当前头像不属于该性别则自动换一张同性别默认头像
+      var ok = false;
+      for (var i = 0; i < AVATAR_LIST.length; i++) {
+        if (AVATAR_LIST[i].id === curAvatar && AVATAR_LIST[i].g === g) { ok = true; break; }
+      }
+      if (!ok) curAvatar = g === 'girl' ? 'girl_sakura' : 'warrior_gold';
+      renderAvGrid();
+    }
+    function renderAvGrid() {
+      var box = document.getElementById('avGrid');
+      box.innerHTML = '';
+      for (var i = 0; i < AVATAR_LIST.length; i++) {
+        var item = document.createElement('div');
+        item.className = 'av-item' + (AVATAR_LIST[i].id === curAvatar ? ' sel' : '');
+        item.innerHTML = '<img src="' + AVATAR_LIST[i].src + '" alt="头像">';
+        (function(id){ item.onclick = function(){ curAvatar = id; renderAvGrid(); }; })(AVATAR_LIST[i].id);
+        box.appendChild(item);
+      }
+    }
+
+    function confirmAdd() {
+      var name = document.getElementById('newName').value.trim();
+      if (!name) { showToast('请先输入昵称'); return; }
+      var u = loadAll();
+      for (var i = 0; i < u.length; i++) {
+        if (u[i].name === name) { showToast('该昵称已存在'); return; }
+      }
+      u.push({ name: name, avatar: curAvatar, gender: curGender });
+      saveAll(u);
+      localStorage.setItem(CUR, name);
+      closeDialog();
+      render();
+      showToast('已添加「' + name + '」，开始认星之旅吧！');
+    }
+
+    var toastTimer = null;
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 1800);
+    }
+
+    /* ===== 修改昵称 ===== */
+    var editIdx = -1, editGender = 'boy', editAvatar = 'warrior_gold';
+    function openEdit(idx) {
+      var u = loadAll();
+      if (idx < 0 || idx >= u.length) return;
+      editIdx = idx;
+      editGender = u[idx].gender || 'boy';
+      editAvatar = u[idx].avatar || (editGender === 'girl' ? 'girl_sakura' : 'warrior_gold');
+      document.getElementById('editName').value = u[idx].name;
+      syncGenChipsEdit();
+      renderAvGridEdit();
+      document.getElementById('maskEdit').classList.add('show');
+      setTimeout(function(){ document.getElementById('editName').focus(); }, 60);
+    }
+    function closeEdit() { document.getElementById('maskEdit').classList.remove('show'); }
+
+    function syncGenChipsEdit() {
+      var chips = document.querySelectorAll('#genRowEdit .gen-chip');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].className = 'gen-chip ' + chips[i].getAttribute('data-g') +
+          (chips[i].getAttribute('data-g') === editGender ? ' sel' : '');
+      }
+    }
+    function pickGenderEdit(g) {
+      editGender = g;
+      syncGenChipsEdit();
+      var ok = false;
+      for (var i = 0; i < AVATAR_LIST.length; i++) {
+        if (AVATAR_LIST[i].id === editAvatar && AVATAR_LIST[i].g === g) { ok = true; break; }
+      }
+      if (!ok) editAvatar = g === 'girl' ? 'girl_sakura' : 'warrior_gold';
+      renderAvGridEdit();
+    }
+    function renderAvGridEdit() {
+      var box = document.getElementById('avGridEdit');
+      box.innerHTML = '';
+      for (var i = 0; i < AVATAR_LIST.length; i++) {
+        var item = document.createElement('div');
+        item.className = 'av-item' + (AVATAR_LIST[i].id === editAvatar ? ' sel' : '');
+        item.innerHTML = '<img src="' + AVATAR_LIST[i].src + '" alt="头像">';
+        (function(id){ item.onclick = function(){ editAvatar = id; renderAvGridEdit(); }; })(AVATAR_LIST[i].id);
+        box.appendChild(item);
+      }
+    }
+    function confirmEdit() {
+      var name = document.getElementById('editName').value.trim();
+      if (!name) { showToast('昵称不能为空'); return; }
+      if (name.length > 8) { showToast('昵称最多 8 个字'); return; }
+      var u = loadAll();
+      for (var i = 0; i < u.length; i++) {
+        if (i !== editIdx && u[i].name === name) { showToast('该昵称已存在'); return; }
+      }
+      var old = u[editIdx].name;
+      u[editIdx].name = name;
+      u[editIdx].gender = editGender;
+      u[editIdx].avatar = editAvatar;
+
+      if (old !== name) {
+        var oldUsers = null, oldCurrent = null;
+        try {
+          oldUsers = localStorage.getItem(STORE);
+          oldCurrent = localStorage.getItem(CUR);
+        } catch (e) {}
+        var tx = beginUserRename(old, name);
+        if (!tx) { showToast('改名失败，学习进度未改动，请重试'); return; }
+        try {
+          if (!saveAll(u)) throw new Error('save-users');
+          if (oldCurrent === old) localStorage.setItem(CUR, name);
+          finishUserRename(tx);
+        } catch (e) {
+          rollbackUserRename(tx);
+          try {
+            if (oldUsers === null) localStorage.removeItem(STORE);
+            else localStorage.setItem(STORE, oldUsers);
+            if (oldCurrent === null) localStorage.removeItem(CUR);
+            else localStorage.setItem(CUR, oldCurrent);
+          } catch (e2) {}
+          showToast('改名失败，学习进度未改动，请重试');
+          return;
+        }
+      } else if (!saveAll(u)) {
+        showToast('保存失败，请重试');
+        return;
+      }
+      closeEdit();
+      render();
+      showToast('已保存「' + name + '」的档案');
+    }
+
+    /* ===== 删除账号 ===== */
+    var delIdx = -1;
+    function openDelete(idx) {
+      var u = loadAll();
+      if (idx < 0 || idx >= u.length) return;
+      if (u.length <= 1) { showToast('至少保留一个用户档案'); return; }
+      delIdx = idx;
+      document.getElementById('delMsg').textContent =
+        '删除后将清空「' + u[idx].name + '」的认星记录，且不可恢复';
+      document.getElementById('maskDel').classList.add('show');
+    }
+    function closeDelete() { document.getElementById('maskDel').classList.remove('show'); }
+    function confirmDelete() {
+      var u = loadAll();
+      if (delIdx < 0 || delIdx >= u.length) return;
+      var name = u[delIdx].name;
+      var isCur = localStorage.getItem(CUR) === name;
+      u.splice(delIdx, 1);
+      if (!saveAll(u)) { showToast('删除失败，请重试'); return; }
+      if (isCur) localStorage.setItem(CUR, u[0].name);
+      clearUserData(name);
+      closeDelete();
+      render();
+      showToast('已删除「' + name + '」');
+    }
+
+    /* 清理离线资源：删除缓存 + 注销 SW，重新加载（不动认星进度） */
+    function askClearCache() { document.getElementById('maskCache').classList.add('show'); }
+    function closeCacheDialog() { document.getElementById('maskCache').classList.remove('show'); }
+
+    function doClearCache() {
+      closeCacheDialog();
+      var p = Promise.resolve();
+      if ('caches' in window) {
+        p = p.then(function () {
+          return caches.keys().then(function (ks) {
+            return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+          });
+        });
+      }
+      if ('serviceWorker' in navigator) {
+        p = p.then(function () {
+          return navigator.serviceWorker.getRegistrations().then(function (rs) {
+            return Promise.all(rs.map(function (r) { return r.unregister(); }));
+          });
+        });
+      }
+      p.then(function () {
+        try { localStorage.removeItem('hz_splash_seen'); } catch (e) {}
+        try { localStorage.setItem(VOICE_KEY, '1'); } catch (e) {}
+        showToast('缓存已清理，正在重新加载…');
+        /* 清理后跳回首页并强制进入启动加载页（重新下载资源） */
+        setTimeout(function () { location.href = 'index.html?splash=1'; }, 900);
+      }).catch(function () { showToast('清理失败，请重试'); });
+    }
+
+    render();
+    syncVoiceSwitch();
+    syncImgPanel(0, 0);
+    cacheStats();
+    if (hdOn()) swSend('hz-hd-prefetch');
+  </script>
+  <script src="audio-index.js"></script>
+  <script src="hz-audio.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+</script>
+</body>
+</html>

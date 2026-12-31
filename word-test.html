@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="390" data-canvas-height="844">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星辰识字 · 认读检测页</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: #080c20;
+    overflow: hidden;
+  }
+
+  .screen { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+  .shade-top { position: absolute; top: 0; left: 0; right: 0; height: 26%; background: linear-gradient(180deg, rgba(6,10,28,.82) 0%, rgba(10,16,42,.38) 60%, rgba(6,18,24,0) 100%); }
+  .shade-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 26%; background: linear-gradient(0deg, rgba(6,10,28,.72) 0%, rgba(6,18,24,0) 100%); }
+  /* 细碎星点与星云柔光：叠在银河底图上，强化深空沉浸感 */
+  .screen::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 8% 12%, rgba(255,255,255,.95), transparent),
+      radial-gradient(1.5px 1.5px at 22% 28%, rgba(160,230,255,.9), transparent),
+      radial-gradient(2px 2px at 36% 8%, rgba(255,224,160,.9), transparent),
+      radial-gradient(1.5px 1.5px at 54% 22%, rgba(255,255,255,.85), transparent),
+      radial-gradient(2px 2px at 72% 14%, rgba(180,160,255,.9), transparent),
+      radial-gradient(1.5px 1.5px at 88% 30%, rgba(255,255,255,.9), transparent),
+      radial-gradient(2px 2px at 16% 62%, rgba(255,255,255,.85), transparent),
+      radial-gradient(1.5px 1.5px at 82% 72%, rgba(140,230,255,.9), transparent),
+      radial-gradient(2px 2px at 46% 88%, rgba(255,224,160,.8), transparent),
+      radial-gradient(1.5px 1.5px at 66% 94%, rgba(255,255,255,.85), transparent),
+      radial-gradient(ellipse 60% 35% at 50% 46%, rgba(124,58,237,.16), transparent 70%),
+      radial-gradient(ellipse 45% 30% at 18% 76%, rgba(34,211,238,.12), transparent 70%);
+    animation: star-twinkle 5s ease-in-out infinite alternate;
+  }
+  @keyframes star-twinkle { from { opacity: .65; } to { opacity: 1; } }
+
+  .wrap { position: relative; z-index: 2; height: 100%; max-width: 640px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top,0px) + 46px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);
+    display: flex; flex-direction: column; }
+
+  /* ===== 顶部栏 ===== */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 4px 12px; position: sticky; top: 0; z-index: 40; background: linear-gradient(180deg, rgba(10,22,34,.94) 0%, rgba(10,22,34,.86) 72%, rgba(10,22,34,0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .back { width: 40px; height: 40px; flex: none; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease, background .15s ease; }
+  .back:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .back::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg);
+    border-left: 3px solid #fff; border-bottom: 3px solid #fff; margin-left: 4px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  .top-title { flex: 1; font-size: 17px; font-weight: 800; letter-spacing: 2px; color: #fff;
+    text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+  .counter {
+    flex: none; display: flex; align-items: baseline; gap: 4px;
+    background: rgba(6,18,24,.45); border: 1.5px solid rgba(255,255,255,.4);
+    border-radius: 999px; padding: 5px 12px;
+  }
+  .counter b { font-size: 16px; font-weight: 900; color: #6ee7f5; }
+  .counter span { font-size: 12px; font-weight: 700; color: rgba(255,255,255,.85); }
+
+  /* ===== 下一张天体卡激励条（图文并茂，实时显示还差几个字） ===== */
+  .goal-strip {
+    flex: none; align-self: stretch; margin-top: 12px; padding: 8px 10px 9px;
+    border-radius: 16px; cursor: pointer;
+    background: linear-gradient(135deg, rgba(16,44,72,.92), rgba(30,26,66,.9));
+    border: 1.5px solid rgba(110,231,245,.45);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+    display: flex; align-items: center; gap: 10px;
+    transition: transform .12s ease;
+  }
+  .goal-strip:active { transform: scale(.985); }
+  .goal-thumb {
+    flex: none; width: 38px; height: 50px; border-radius: 8px; object-fit: cover;
+    border: 1.5px solid rgba(190,232,255,.7);
+    box-shadow: 0 3px 8px rgba(0,0,0,.45);
+    background: #0b1c2c;
+  }
+  .goal-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .goal-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .goal-label { flex: none; font-size: 10.5px; font-weight: 800; color: #6ee7f5; letter-spacing: .5px; }
+  .goal-name { font-size: 15px; font-weight: 900; color: #fff; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .goal-motto { font-size: 11px; font-weight: 700; color: rgba(220,244,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .goal-remain {
+    flex: none; font-size: 12px; font-weight: 900; color: #ffe08a;
+    background: rgba(255,205,96,.14); border: 1px solid rgba(255,205,96,.45);
+    border-radius: 999px; padding: 4px 9px; white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+  .goal-remain b { font-size: 15px; color: #ffd15c; }
+  .goal-bar {
+    margin-top: 2px; height: 8px; border-radius: 999px; overflow: hidden; position: relative;
+    background: rgba(4,14,26,.75); border: 1px solid rgba(180,230,255,.25);
+  }
+  .goal-bar b {
+    display: block; height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #36d6c4, #ffe08a);
+    box-shadow: 0 0 10px rgba(255,224,138,.65);
+    transition: width .3s ease;
+  }
+  .goal-bar::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), rgba(4,14,26,.6) calc(100% / 30 - 1px) calc(100% / 30));
+  }
+  .goal-strip.got-all .goal-remain { color: #9effc0; background: rgba(88,201,121,.16); border-color: rgba(88,201,121,.5); }
+
+  /* ===== 目标天体卡预览弹层 ===== */
+  .goal-modal {
+    position: absolute; z-index: 25; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(4,10,14,.68); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease;
+  }
+  .goal-modal.show { opacity: 1; pointer-events: auto; }
+  .gm-box {
+    width: min(300px, calc(100vw - 40px)); padding: 16px;
+    border-radius: 22px; text-align: center;
+    background: linear-gradient(165deg, rgba(22,54,84,.97), rgba(16,24,52,.98));
+    border: 2px solid rgba(110,231,245,.6);
+    box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .gm-img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px;
+    border: 1.5px solid rgba(190,232,255,.5); background: #0b1c2c; }
+  .gm-name { margin-top: 10px; font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 2px; }
+  .gm-sub { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #9ee7f2; }
+  .gm-motto { margin-top: 6px; font-size: 13px; font-weight: 700; color: #ffe08a; line-height: 1.5; }
+  .gm-bar { margin: 12px 4px 0; height: 10px; border-radius: 999px; overflow: hidden;
+    background: rgba(4,14,26,.75); border: 1px solid rgba(180,230,255,.25); }
+  .gm-bar b { display: block; height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #36d6c4, #ffe08a); transition: width .3s ease; }
+  .gm-remain { margin-top: 8px; font-size: 13px; font-weight: 900; color: #ffe08a; }
+  .gm-btn { margin-top: 12px; padding: 11px 0; border-radius: 14px;
+    font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #063b4a;
+    background: linear-gradient(180deg, #6ee7f5, #22a8c4); cursor: pointer; }
+
+  /* ===== 字表卡 ===== */
+  .sheet {
+    flex: none; align-self: stretch;
+    margin-top: 30px;
+    min-height: clamp(230px, 40vh, 350px);
+    background:
+      radial-gradient(circle at 14% 6%, rgba(139,92,246,.24), transparent 46%),
+      radial-gradient(circle at 88% 88%, rgba(34,211,238,.18), transparent 48%),
+      linear-gradient(165deg, rgba(20,32,76,.84), rgba(8,16,44,.88));
+    border: 1.5px solid rgba(110,231,245,.55);
+    border-radius: 22px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(180,230,255,.12), inset 0 0 40px rgba(56,189,248,.08);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 14px 12px 12px;
+    display: flex; flex-direction: column;
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px; }
+  .sheet-title { font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #cffafe; }
+  .sheet-legend { display: flex; gap: 12px; font-size: 11.5px; font-weight: 700; color: rgba(255,240,205,.88); }
+  .sheet-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 4px; vertical-align: -1px; }
+  .lg-ok i { background: #58c979; }
+  .lg-no i { background: #f0695a; }
+
+  /* 当前字组词卡：独立卡片位于字表大卡与「认识/不认识」之间，大字高对比 */
+  .group-hint { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    min-height: 68px; margin: auto 0; padding: 10px 14px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(139,92,246,.24), transparent 52%),
+      radial-gradient(circle at 92% 100%, rgba(56,189,248,.2), transparent 50%),
+      linear-gradient(135deg, rgba(14,28,68,.9), rgba(24,20,62,.9));
+    border: 1.5px solid rgba(129,140,248,.55);
+    box-shadow: 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12), 0 0 18px rgba(99,102,241,.12);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .group-hint .gh-goal { flex: none; width: 34px; height: 44px; border-radius: 8px; overflow: hidden;
+    border: 1.5px solid rgba(190,232,255,.75); box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: pointer; background: #0b1c2c; }
+  .group-hint .gh-goal img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .group-hint .gh-char { font-size: 34px; font-weight: 900; color: #ffe08a; line-height: 1; text-shadow: 0 0 12px rgba(255,210,90,.5); cursor: pointer; }
+  .group-hint .gh-py { font-size: 15px; font-weight: 800; color: #9ee7f2; min-width: 36px; }
+  .group-hint .gh-words { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 21px; font-weight: 800; color: #eaf9ff; }
+  .group-hint .gw { padding: 4px 14px; border-radius: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); cursor: pointer; transition: transform .12s ease, background .15s ease; }
+  .group-hint .gw:active { transform: scale(.94); background: rgba(110,231,245,.3); }
+  .group-hint .gw.astro { background: linear-gradient(180deg, rgba(110,231,245,.28), rgba(167,139,250,.28)); border-color: rgba(110,231,245,.6); color: #d9fbff; }
+  .group-hint .gw-tag { font-size: 13px; color: #6ee7f5; letter-spacing: 1px; }
+  .group-hint.pulse { animation: gh-pulse .45s ease; }
+  @keyframes gh-pulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.02); box-shadow: 0 0 18px rgba(110,231,245,.55); }
+    100% { transform: scale(1); }
+  }
+
+  /* ===== 网格：启蒙 3×2 大格带拼音 / 小学 4×2 紧凑格 =====
+     关键约束：格子宽度只能由列宽（1fr）决定，绝不能被 aspect-ratio 反推放大 ——
+     字表卡有 min-height 时，多出的高度会分给行，行一高，格子的 aspect-ratio
+     就会把宽度也撑大，整行随即横向溢出（第三列被切掉）。
+     所以：格子去掉 aspect-ratio，改由「网格整体按宽高比缩放 + 高度上限」控制比例。 */
+  .grid {
+    display: grid; flex: none; margin: auto 0;
+    width: 100%;
+  }
+  .grid.junior {
+    aspect-ratio: 3 / 2;
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px;
+  }
+  .grid.advanced {
+    aspect-ratio: 2 / 1;
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px;
+  }
+
+  .cell {
+    position: relative; min-height: 0; min-width: 0;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(26px, 10.5vw, 41px); font-weight: 800; color: #eaf8ff;
+    background:
+      radial-gradient(circle at 24% 16%, rgba(125,211,252,.16), transparent 55%),
+      linear-gradient(160deg, rgba(34,58,116,.88), rgba(12,24,62,.92));
+    border: 1.5px solid rgba(130,210,255,.42);
+    box-shadow: 0 4px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 12px rgba(56,189,248,.1);
+    text-shadow: 0 2px 8px rgba(0,0,0,.45);
+    cursor: pointer; user-select: none; transition: transform .12s ease;
+  }
+  .cell:active { transform: scale(.94); }
+  /* 初级：格内带拼音（字号随视口宽度缩放，保证字+拼音永远塞得进格子） */
+  .cell.has-py { flex-direction: column; gap: 3px; font-size: clamp(30px, 13.1vw, 51px); }
+  .cell .py { font-size: clamp(11px, 4.6vw, 18px); font-weight: 700; color: #9ee7f2; letter-spacing: 1px; line-height: 1; text-shadow: none; }
+  .cell.ok { background: linear-gradient(160deg, rgba(45,212,191,.82), rgba(13,148,136,.88)); border-color: #8ff9e8; color: #fff;
+    transform: scale(1.09); z-index: 3;
+    box-shadow: 0 0 0 2px rgba(94,234,212,.5), 0 0 22px 4px rgba(45,212,191,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+  .cell.ok::after { content: "✓"; position: absolute; right: 5px; top: 2px; font-size: 13px; font-weight: 900; color: #d8fff6; }
+  .cell.no { background: linear-gradient(160deg, rgba(244,114,152,.78), rgba(159,42,99,.88)); border-color: #ffb3ce; color: #fff; }
+  .cell.no::after { content: "✗"; position: absolute; right: 5px; top: 2px; font-size: 13px; font-weight: 900; color: #ffe0ec; }
+  .cell.current { border: 3px solid #2f7bff; box-shadow: 0 0 16px rgba(95,180,255,.5), inset 0 -4px 0 rgba(126,226,255,.35); animation: mq-border 1.6s linear infinite; }
+  /* 跑马灯边框：四边蓝→青→金→橙依次轮转，形成光沿边框流动 */
+  @keyframes mq-border {
+    0%, 100% { border-color: #2f7bff #8fe0ff #6ee7f5 #ff7a3d; }
+    25%      { border-color: #8fe0ff #6ee7f5 #ff7a3d #2f7bff; }
+    50%      { border-color: #6ee7f5 #ff7a3d #2f7bff #8fe0ff; }
+    75%      { border-color: #ff7a3d #2f7bff #8fe0ff #6ee7f5; }
+  }
+
+  /* ===== 跑马灯方案 A：加粗四色流光 + 外发光呼吸 ===== */
+  .cell.current.mq-a {
+    border: 4px solid transparent;
+    animation: mq-border 1.2s linear infinite, mq-a-glow 1.2s linear infinite;
+  }
+  @keyframes mq-a-glow {
+    0%, 100% { box-shadow: 0 0 16px 3px rgba(47,123,255,.75), 0 0 34px 8px rgba(63,208,255,.35), inset 0 -4px 0 rgba(126,226,255,.35); }
+    25%      { box-shadow: 0 0 16px 3px rgba(63,208,255,.75), 0 0 34px 8px rgba(255,213,74,.35), inset 0 -4px 0 rgba(126,226,255,.35); }
+    50%      { box-shadow: 0 0 16px 3px rgba(255,213,74,.75), 0 0 34px 8px rgba(255,122,61,.35), inset 0 -4px 0 rgba(126,226,255,.35); }
+    75%      { box-shadow: 0 0 16px 3px rgba(255,122,61,.75), 0 0 34px 8px rgba(47,123,255,.35), inset 0 -4px 0 rgba(126,226,255,.35); }
+  }
+
+  /* ===== 跑马灯方案 B：固定亮边 + 旋转扫光带 + 白色角点追逐 ===== */
+  .cell.current.mq-b { border: 4px solid #2f7bff; overflow: hidden; }
+  .cell.current.mq-b::before {
+    content: ""; position: absolute; inset: -45%;
+    background: linear-gradient(115deg, transparent 44%, rgba(80,190,255,.4) 48%, rgba(255,240,180,.9) 50%, rgba(255,255,255,.95) 52%, rgba(80,190,255,.4) 56%, transparent 60%);
+    animation: mq-b-sweep 1.5s linear infinite;
+  }
+  @keyframes mq-b-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .cell.current.mq-b::after {
+    content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 12px 3px rgba(255,255,255,.95);
+    z-index: 2; animation: mq-b-dot 1.2s linear infinite;
+  }
+  @keyframes mq-b-dot {
+    0%   { top: -6px; left: 50%; }
+    25%  { top: 50%; left: calc(100% - 5px); }
+    50%  { top: calc(100% - 5px); left: 50%; }
+    75%  { top: 50%; left: -6px; }
+    100% { top: -6px; left: 50%; }
+  }
+
+  /* ===== 跑马灯方案 C：星轨守护者小头像绕行 + 外圈脉冲光环 + 四色流光边 ===== */
+  .cell.current.mq-c { border: 4px solid transparent; animation: mq-border 1.6s linear infinite; }
+  .cell.current.mq-c::before {
+    content: ""; position: absolute; inset: -5px; border-radius: 17px;
+    animation: mq-c-pulse 1s ease-in-out infinite;
+  }
+  @keyframes mq-c-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(63,208,255,0); }
+    50%      { box-shadow: 0 0 0 7px rgba(63,208,255,.5); }
+  }
+  .cell.current.mq-c::after {
+    content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: url('assets/bg-word-test.jpg') center / cover no-repeat;
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px 3px rgba(255,200,90,.9), 0 0 22px 7px rgba(255,255,255,.4);
+    z-index: 2; animation: mq-hero-edge 2.4s linear infinite;
+  }
+  /* 沿四边直线绕行（角点过渡），始终贴边、不穿过格子中央、不盖住文字 */
+  @keyframes mq-hero-edge {
+    0%   { top: -6px; left: -6px; }
+    25%  { top: -6px; left: calc(100% - 16px); }
+    50%  { top: calc(100% - 16px); left: calc(100% - 16px); }
+    75%  { top: calc(100% - 16px); left: -6px; }
+    100% { top: -6px; left: -6px; }
+  }
+
+  /* ===== 分页条 ===== */
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .pg-btn {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 999px;
+    font-size: 14.5px; font-weight: 800; letter-spacing: 1px; color: #cffafe;
+    background: rgba(14,28,64,.72); border: 1.5px solid rgba(110,231,245,.45);
+    box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); cursor: pointer;
+  }
+  .pg-btn .pg-ic { line-height: 1; }
+  .pg-btn .pg-tx { line-height: 1; }
+  .pg-btn.disabled { opacity: .55; pointer-events: none; }
+  .pbar-wrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pbar {
+    flex: 1; height: 14px; border-radius: 999px;
+    background: rgba(6,14,36,.8);
+    border: 1px solid rgba(140,210,255,.3);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.25);
+    overflow: visible; position: relative;
+  }
+  .pbar i {
+    display: block; height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa, #f0abfc);
+    box-shadow: 0 0 12px rgba(129,140,248,.7);
+    transition: width .35s ease;
+  }
+  .pbar-hero {
+    position: absolute; top: 50%; left: 0%; z-index: 2;
+    transform: translate(-50%, -50%) translateY(-6px);
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.4));
+    animation: hero-bounce .38s ease-in-out infinite;
+    transition: left .35s ease;
+  }
+  .pbar-hero img { display: block; width: 27px; height: auto; }
+  .spark {
+    position: absolute; width: 4px; height: 4px; border-radius: 50%;
+    background: radial-gradient(circle, #e0fbff 0%, #6ee7f5 55%, rgba(110,231,245,0) 100%);
+    opacity: 0; pointer-events: none;
+    animation: spark-fly .55s ease-out infinite;
+  }
+  .spark.s1 { left: 4%; bottom: 22%; animation-delay: 0s; }
+  .spark.s2 { left: 3%; bottom: 30%; animation-delay: .13s; }
+  .spark.s3 { left: 5%; bottom: 15%; animation-delay: .26s; }
+  .spark.s4 { left: 2%; bottom: 26%; animation-delay: .38s; }
+  .spark.s5 { left: 6%; bottom: 33%; animation-delay: .47s; }
+  @keyframes spark-fly {
+    0%   { opacity: 0; transform: translate(0, 0) scale(.3); }
+    18%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-8px, 4px) scale(1.5); }
+  }
+  @keyframes hero-bounce {
+    0%, 100% { transform: translate(-50%, -50%) translateY(-6px); }
+    50%      { transform: translate(-50%, -50%) translateY(-8px); }
+  }
+  .pbar-txt { flex: none; font-size: 12.5px; font-weight: 800; letter-spacing: 1px; color: rgba(255,255,255,.92); white-space: nowrap; }
+
+  /* ===== 大字卡浮层 ===== */
+  .bigcard {
+    position: absolute; z-index: 6;
+    left: 50%; top: 44%;
+    transform: translate(-50%, -50%);
+    width: 250px; padding: 22px 18px 18px;
+    border-radius: 26px;
+    background:
+      radial-gradient(circle at 30% 16%, rgba(139,92,246,.3), transparent 52%),
+      linear-gradient(160deg, rgba(22,38,88,.97), rgba(10,18,48,.98));
+    border: 2px solid rgba(110,231,245,.72);
+    box-shadow: 0 0 0 4px rgba(56,189,248,.22), 0 18px 44px rgba(0,0,0,.6), 0 0 34px rgba(99,102,241,.3), inset 0 1px 0 rgba(255,255,255,.16);
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .bigcard.hidden { display: none; }
+  .bigcard .close-x {
+    position: absolute; top: 10px; right: 12px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(12,22,32,.5);
+    border: 1.5px solid rgba(255,255,255,.3);
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 16px; font-weight: 700; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .bigcard .close-x:active { transform: scale(.9); background: rgba(12,22,32,.72); }
+  .bigcard .char { font-size: 88px; font-weight: 900; line-height: 1.05; color: #ffe08a;
+    text-shadow: 0 0 22px rgba(255,205,96,.55), 0 4px 12px rgba(0,0,0,.5); letter-spacing: 4px; }
+  .bigcard .hint { margin-top: 4px; font-size: 11px; font-weight: 700; color: rgba(180,230,255,.7); letter-spacing: 2px; }
+  .bigcard .bc-goal { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px;
+    padding: 6px 8px; border-radius: 12px; text-align: left;
+    background: rgba(6,16,40,.62); border: 1px solid rgba(110,231,245,.3); cursor: pointer; }
+  .bigcard .bc-goal img { flex: none; width: 30px; height: 40px; border-radius: 6px; object-fit: cover;
+    border: 1px solid rgba(190,232,255,.5); background: #0b1c2c; }
+  .bigcard .bc-goal span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bigcard .bc-goal strong { font-size: 12.5px; font-weight: 900; color: #cffafe; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bigcard .bc-goal em { font-size: 10.5px; font-style: normal; font-weight: 700; color: #ffe08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bigcard .mark-btns { display: flex; gap: 10px; margin-top: 8px; }
+  .bigcard .mark-btns span { padding: 6px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; cursor: pointer; user-select: none; }
+  .bigcard .mark-btns span:active { transform: scale(.95); }
+  .mb-ok { background: linear-gradient(180deg, #4be8b8, #16a37e); color: #fff; border: 1px solid #a8ffea; box-shadow: 0 3px 10px rgba(45,212,191,.35); }
+  .mb-no { background: linear-gradient(180deg, #ff8aa8, #d13b6e); color: #fff; border: 1px solid #ffc4d8; box-shadow: 0 3px 10px rgba(244,114,152,.32); }
+
+  .mask {
+    position: absolute; z-index: 5; inset: 0;
+    background: rgba(6,18,24,.35);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .mask.show { opacity: 1; pointer-events: auto; }
+
+  /* ===== 顺序提示弹窗 ===== */
+  .tip-modal {
+    position: absolute; z-index: 20; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(6,18,24,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .tip-modal.show { opacity: 1; pointer-events: auto; }
+  .tm-box {
+    width: 284px; padding: 26px 22px 22px;
+    border-radius: 24px; text-align: center;
+    background: radial-gradient(circle at 30% 16%, rgba(139,92,246,.28), transparent 55%),
+      linear-gradient(160deg, rgba(20,36,86,.97), rgba(9,16,46,.98));
+    border: 2px solid rgba(110,231,245,.7);
+    box-shadow: 0 0 0 4px rgba(56,189,248,.2), 0 18px 44px rgba(0,0,0,.6), 0 0 30px rgba(99,102,241,.28), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .tm-icon {
+    width: 46px; height: 46px; margin: 0 auto 12px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #38bdf8, #0891b2);
+    color: #fff; font-size: 26px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 #a85f08;
+  }
+  .tm-title { font-size: 19px; font-weight: 900; color: #fff; letter-spacing: 2px; text-shadow: 0 0 12px rgba(110,231,245,.45); }
+  .tm-text { margin-top: 8px; font-size: 14px; font-weight: 700; color: #cde9ff; line-height: 1.6; }
+  .tm-btn {
+    margin-top: 18px; padding: 12px 0; border-radius: 14px;
+    font-size: 16px; font-weight: 900; letter-spacing: 3px; color: #fff;
+    background: linear-gradient(180deg, #62db8c, #2e9e52);
+    border: 2px solid #b8f2cc;
+    box-shadow: 0 0 0 3px rgba(46,158,82,.35), 0 6px 14px rgba(0,0,0,.3), inset 0 -4px 8px rgba(20,110,50,.35);
+    cursor: pointer; user-select: none;
+  }
+  .tm-btn:active { transform: scale(.96); }
+
+  /* ===== 获得新勋章庆祝弹窗 ===== */
+  .cele-modal {
+    position: absolute; z-index: 30; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(4,10,14,.68);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .cele-modal.show { opacity: 1; pointer-events: auto; }
+  .cele-box {
+    width: min(330px, calc(100vw - 32px)); padding: 26px 22px 22px;
+    border-radius: 26px; text-align: center;
+    background: radial-gradient(circle at 30% 16%, rgba(139,92,246,.3), transparent 55%),
+      radial-gradient(circle at 88% 90%, rgba(56,189,248,.2), transparent 50%),
+      linear-gradient(160deg, rgba(22,38,88,.97), rgba(9,16,46,.98));
+    border: 2px solid rgba(110,231,245,.72);
+    box-shadow: 0 0 0 4px rgba(56,189,248,.2), 0 18px 44px rgba(0,0,0,.6), 0 0 36px rgba(255,205,96,.18), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .cele-title { font-size: 22px; font-weight: 900; color: #ffe08a; letter-spacing: 4px; text-shadow: 0 0 14px rgba(255,205,96,.45); }
+  .cele-medal {
+    position: relative; width: 210px; height: 210px; margin: 14px auto 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cele-halo {
+    position: absolute; inset: 2px; border-radius: 50%;
+    border: 2px solid rgba(110,231,245,.6);
+    border-top-color: #cffafe;
+    animation: celeSpin 6s linear infinite;
+  }
+  .cele-halo::after {
+    content: ""; position: absolute; inset: 16%; border-radius: 50%;
+    border: 1.5px dashed rgba(110,231,245,.45);
+    animation: celeSpin 4s linear infinite reverse;
+  }
+  @keyframes celeSpin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+  .cele-glow {
+    position: absolute; inset: 6px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,205,90,.55) 0%, rgba(110,231,245,.25) 45%, rgba(110,231,245,0) 70%);
+    animation: celePulse 1.3s ease-in-out infinite alternate;
+  }
+  @keyframes celePulse { from { transform: scale(1); opacity: .8; } to { transform: scale(1.16); opacity: 1; } }
+  .cele-img {
+    position: relative; z-index: 2; width: 172px; height: 172px;
+    border-radius: 24px; object-fit: cover;
+    border: 4px solid #6ee7f5;
+    box-shadow: 0 0 0 4px rgba(255,205,90,.35), 0 0 34px rgba(255,180,40,.7), 0 12px 26px rgba(0,0,0,.4);
+    animation: celePop 1s ease-out both;
+  }
+  /* 卡片模式：3:4 竖版卡面（天体图鉴卡），替代勋章的圆形框 */
+  .cele-modal.is-card .cele-medal { width: 196px; height: 262px; }
+  .cele-modal.is-card .cele-halo,
+  .cele-modal.is-card .cele-halo::after { border-radius: 18px; }
+  .cele-modal.is-card .cele-glow { border-radius: 16px; }
+  .cele-modal.is-card .cele-img { width: 100%; height: 100%; border-radius: 16px; object-position: center 22%; }
+  /* 弹出时整张卡旋转入场：-420° 起转 → 冲过头轻微回摆 → 落定 */
+  @keyframes celePop {
+    0%   { transform: rotate(-420deg) scale(.15); opacity: 0; }
+    55%  { transform: rotate(12deg) scale(1.14); opacity: 1; }
+    75%  { transform: rotate(-5deg) scale(.98); }
+    100% { transform: rotate(0deg) scale(1); opacity: 1; }
+  }
+  .cele-name { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: 2px; text-shadow: 0 0 12px rgba(110,231,245,.45); }
+  .cele-no {
+    display: inline-block; margin-top: 7px;
+    font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #ffe08a;
+    background: rgba(255,205,96,.14); border: 1.5px solid rgba(255,205,96,.55);
+    border-radius: 999px; padding: 3px 11px;
+  }
+  .cele-btn {
+    margin-top: 16px; padding: 12px 0; border-radius: 14px;
+    font-size: 16px; font-weight: 900; letter-spacing: 3px; color: #fff;
+    background: linear-gradient(180deg, #5eead4, #0e7490);
+    border: 2px solid #b8f5ff;
+    box-shadow: 0 0 0 3px rgba(34,168,196,.35), 0 6px 14px rgba(0,0,0,.3), inset 0 -4px 8px rgba(3,40,60,.35);
+    cursor: pointer; user-select: none;
+  }
+  .cele-btn:active { transform: scale(.96); }
+
+  /* ===== 结果浮层 ===== */
+  /* ===== 底部 ===== */
+  .footer-bar {
+    margin-top: 10px; padding-top: 12px;
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+    background: linear-gradient(160deg, rgba(16,28,66,.8), rgba(8,14,38,.84));
+    border: 1.5px solid rgba(110,231,245,.38);
+    border-radius: 20px; padding: 12px 16px 14px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.1);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .tip { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; color: rgba(255,255,255,.9); line-height: 1.55; text-align: center; }
+  .tip b { color: #6ee7f5; }
+
+  /* ===== 底部判断按钮：认识✅ / 不认识❎ ===== */
+  .footer-actions { display: flex; flex-direction: row; gap: 12px; }
+  .btn-judge {
+    flex: 1 1 0; text-align: center;
+    padding: 13px 0; border-radius: 16px;
+    font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #fff;
+    cursor: pointer; user-select: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+  .btn-judge:active { transform: scale(.96); }
+  .btn-yes {
+    background: linear-gradient(180deg, #4be8b8, #16a37e);
+    border: 2px solid #a8ffea;
+    box-shadow: 0 0 0 3px rgba(45,212,191,.28), 0 0 18px rgba(45,212,191,.35), 0 6px 14px rgba(0,0,0,.35), inset 0 -4px 8px rgba(8,96,76,.4);
+  }
+  .btn-no {
+    background: linear-gradient(180deg, #ff8aa8, #d13b6e);
+    border: 2px solid #ffc4d8;
+    box-shadow: 0 0 0 3px rgba(244,114,152,.28), 0 0 18px rgba(244,114,152,.3), 0 6px 14px rgba(0,0,0,.35), inset 0 -4px 8px rgba(120,20,66,.4);
+  }
+
+  /* ===== 小屏适配（≤370px） ===== */
+  @media (max-width: 370px) {
+    .wrap { padding-left: 12px; padding-right: 12px; }
+    .topbar { gap: 8px; }
+    .back { width: 38px; height: 38px; }
+    .top-title { font-size: 15px; letter-spacing: 1px; }
+    .counter { padding: 4px 9px; }
+    .counter b { font-size: 14px; }
+    .sheet { padding: 12px 10px 10px; margin-bottom: 8px; }
+    .sheet-title { font-size: 13.5px; letter-spacing: 1px; }
+    .sheet-legend { gap: 8px; font-size: 10.5px; }
+    .grid.junior { gap: 10px; }
+    .grid.advanced { gap: 8px; }
+    .cell.has-py { font-size: 45px; }
+    .cell .py { font-size: 16px; }
+    .pbar-txt { font-size: 12px; }
+    .pg-btn { padding: 8px 14px; font-size: 12.5px; }
+    .tip { font-size: 10.5px; }
+    .footer-actions { gap: 8px; }
+    .group-hint { min-height: 56px; padding: 7px 10px; }
+    .group-hint .gh-char { font-size: 28px; }
+    .group-hint .gw { font-size: 18px; padding: 3px 10px; }
+    .btn-judge { font-size: 16px; padding: 12px 0; }
+  }
+
+  /* ===== 小屏模式：上一页 / 下一页 收成圆形图标按钮，把横向空间让给进度条 ===== */
+  @media (max-width: 430px) {
+    .pager { gap: 8px; }
+    .pg-btn {
+      width: 38px; height: 38px; padding: 0; border-radius: 50%;
+      justify-content: center; letter-spacing: 0;
+    }
+    .pg-btn .pg-tx { display: none; }
+    .pg-btn .pg-ic { font-size: 17px; }
+    .pbar-wrap { gap: 6px; }
+  }
+
+  /* ===== 矮屏兜底（浏览器窄预览窗 / 小屏横屏）：整体收紧，保证一屏放下 ===== */
+  @media (max-height: 820px) {
+    .wrap { padding-top: calc(env(safe-area-inset-top,0px) + 24px); padding-bottom: calc(env(safe-area-inset-bottom,0px) + 10px); }
+    .goal-strip { margin-top: 8px; padding: 6px 8px 7px; }
+    .goal-thumb { width: 32px; height: 42px; }
+    .goal-motto { display: none; }
+    .topbar { gap: 8px; }
+    .sheet { margin-top: 12px; padding: 10px 10px 8px; min-height: 0; }
+    .sheet-head { padding: 0 2px 7px; }
+    .grid.junior { gap: 10px; }
+    .grid.advanced { gap: 8px; }
+    .pager { margin-top: 8px; }
+    .footer-bar { margin-top: 8px; padding: 8px 12px 10px; gap: 6px; border-radius: 16px; }
+    .footer-actions { gap: 10px; }
+    .group-hint { min-height: 54px; padding: 6px 10px; margin: 5px 0; }
+    .group-hint .gh-char { font-size: 27px; }
+    .group-hint .gw { font-size: 17px; padding: 3px 10px; }
+    .btn-judge { padding: 10px 0; font-size: 16px; }
+    .tip { font-size: 10.5px; }
+  }
+
+  /* ===== iPad 适配：与手机同结构的放大网格（上下布局，不横排） ===== */
+  @media (min-width: 700px) {
+    .wrap { max-width: 760px; padding-top: calc(env(safe-area-inset-top,0px) + 56px); }
+    .top-title { font-size: 24px; }
+    .back { width: 54px; height: 54px; }
+    .sheet { padding: 22px 20px 16px; border-radius: 28px; min-height: 560px; }
+    .sheet-title { font-size: 19px; }
+    .grid.junior { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 20px; }
+    .grid.advanced { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; }
+    .cell { border-radius: 20px; }
+    .cell.has-py { font-size: 67px; }
+    .cell .py { font-size: 23px; }
+    .cell:not(.has-py) { font-size: 57px; }
+    .cell.ok::after, .cell.no::after { font-size: 18px; right: 8px; top: 4px; }
+    .pbar-txt { font-size: 15px; }
+    .pbar { height: 18px; }
+    .pbar-hero img { width: 37px; }
+    .spark { width: 7px; height: 7px; }
+    @keyframes spark-fly {
+      0%   { opacity: 0; transform: translate(0, 0) scale(.3); }
+      18%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(-15px, 7px) scale(1.5); }
+    }
+    .pg-btn {
+      font-size: 16px; padding: 14px 32px; font-weight: 900; letter-spacing: 2px;
+      /* 大屏深绿卡片底色配深色半透明按钮颜色太接近（沉底看不见），
+         改成品牌金色实心——和首页 logo / 金卡同色系，秒跳出 */
+      background: linear-gradient(180deg, rgba(255,225,150,.96), rgba(255,195,80,.92));
+      color: #3a1a05; border: 2px solid #b8f5ff;
+      box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 -3px 0 rgba(150,90,10,.35);
+    }
+    .goal-strip { padding: 10px 14px; gap: 14px; }
+    .goal-thumb { width: 44px; height: 58px; }
+    .goal-name { font-size: 17px; }
+    .goal-motto { font-size: 12.5px; }
+    .goal-remain { font-size: 13.5px; padding: 5px 12px; }
+    .goal-bar { height: 10px; margin-top: 4px; }
+    .group-hint .gh-goal { width: 42px; height: 54px; }
+    .bigcard { width: 340px; padding: 30px 26px 24px; }
+    .bigcard .char { font-size: 128px; }
+    .footer-bar { padding: 16px 18px; }
+    .tip { font-size: 15px; }
+    .group-hint { min-height: 82px; }
+    .group-hint .gh-char { font-size: 40px; }
+    .group-hint .gw { font-size: 25px; }
+    .btn-judge { font-size: 21px; padding: 15px 0; border-radius: 18px; }
+  }
+  /* iPad Mini / 大屏窄高：4×2 字格限制高度，把「认识 / 不认识」按钮一起留在视口内。 */
+  @media (min-width: 700px) and (max-height: 1300px) {
+    .grid.advanced {
+      aspect-ratio: auto;
+      height: min(320px, calc((100vw - 84px) / 2));
+    }
+    .footer-actions { flex-direction: row; gap: 14px; }
+    .btn-judge { flex: 1 1 0; }
+  }
+
+  /* iPad 横屏：收窄为手机结构 */
+  /* iPad 横屏：收窄为手机结构 */
+  @media (min-width: 700px) and (max-height: 850px) {
+    .wrap { max-width: 480px; padding-top: calc(env(safe-area-inset-top,0px) + 40px); }
+    .grid.junior { gap: 14px; }
+    .grid.advanced { gap: 10px; }
+    .cell.has-py { font-size: 55px; }
+    .cell .py { font-size: 19px; }
+    .cell:not(.has-py) { font-size: 43px; }
+  }
+
+  /* iPad 横屏继续压缩 4×2 字格，保证分页条和底部判断按钮同时在首屏内 */
+  @media (min-width: 700px) and (max-height: 850px) {
+    .wrap { padding-top: calc(env(safe-area-inset-top,0px) + 8px); }
+    .sheet { margin-top: 12px; min-height: 0; }
+    .grid.advanced { height: min(220px, calc((100vw - 84px) / 2.2)); }
+    .goal-strip { margin-top: 8px; padding: 6px 10px 7px; }
+    .goal-thumb { width: 32px; height: 42px; }
+    .goal-motto { display: none; }
+    .group-hint { min-height: 56px; }
+    .footer-bar { margin-top: 6px; padding: 8px 12px 10px; }
+    .btn-judge { padding: 10px 0; font-size: 16px; }
+  }
+
+  /* ===== 页末听声小测（一页一小关，全对得 1 张天体卡） ===== */
+  .pc-veil { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(4,10,24,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .pc-veil.show { display: flex; }
+  .pc-box { width: min(420px, 100%); max-height: 94vh; overflow: auto; border-radius: 24px; padding: 20px 18px 22px; background: linear-gradient(160deg, rgba(16,34,58,.97), rgba(8,18,36,.98)); border: 1.5px solid rgba(110,231,245,.42); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14); color: #eaf6ff; text-align: center; }
+  .pc-title { font-size: 19px; font-weight: 900; letter-spacing: 1px; }
+  .pc-sub { font-size: 12px; color: #9ee7f2; margin-top: 6px; line-height: 1.5; }
+  .pc-prog { height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); margin: 14px 0 16px; overflow: hidden; }
+  .pc-prog b { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg,#38bdf8,#6ee7f5); transition: width .25s; }
+  .pc-speaker { width: 74px; height: 74px; margin: 0 auto 8px; border-radius: 50%; border: 2px solid rgba(110,231,245,.65); background: radial-gradient(circle at 35% 30%, #164e63, #0b2545); color: #a5f3fc; font-size: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 24px rgba(56,189,248,.35); }
+  .pc-speaker.playing { animation: pcPulse 1s ease-in-out infinite; }
+  @keyframes pcPulse { 50% { transform: scale(1.08); box-shadow: 0 0 36px rgba(110,231,245,.65); } }
+  .pc-tip { font-size: 13px; color: #b9d8ea; margin-bottom: 16px; }
+  .pc-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .pc-opt { height: 90px; border-radius: 18px; background: linear-gradient(160deg, rgba(30,58,88,.9), rgba(14,32,58,.95)); border: 2px solid rgba(110,231,245,.28); color: #fff; font-size: 44px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .pc-opt.ok { background: linear-gradient(160deg, rgba(45,212,191,.9), rgba(13,148,136,.95)); border-color: #8ff9e8; }
+  .pc-opt.bad { background: linear-gradient(160deg, rgba(244,114,152,.85), rgba(159,42,99,.95)); border-color: #ffb3ce; }
+  .pc-opt.dim { opacity: .45; }
+  .pc-fb { min-height: 48px; margin-top: 14px; font-size: 14px; line-height: 1.5; color: #cfe9f7; }
+  .pc-fb b { color: #7dd3fc; }
+  .pc-foot { margin-top: 8px; font-size: 12px; color: #86b8cc; }
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+  <link rel="stylesheet" href="card-reveal.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+  <script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <div class="screen">
+    <img class="bg" src="assets/bg-battlefield.jpg" alt="">
+    <div class="shade-top"></div>
+    <div class="shade-bottom"></div>
+
+    <div class="wrap">
+      <!-- 顶部 -->
+      <header class="topbar home-actions">
+        <div class="back" onclick="goBack()"></div>
+        <div class="top-title" id="pageTitle">第3关 · 认读检测</div>
+        <div class="counter"><b id="countDone">0</b><span id="totalLabel">/ 50</span></div>
+      </header>
+
+      <!-- 神秘天体卡激励条：不剧透下一张是谁 -->
+      <div class="goal-strip" id="goalStrip" onclick="openGoalModal()">
+        <img class="goal-thumb" id="goalThumb" src="assets/mystery-card.svg" alt="神秘天体卡">
+        <div class="goal-info">
+          <div class="goal-line"><span class="goal-label">下一张神秘天体卡</span><span class="goal-name" id="goalName">✦ 四档随机掉落</span></div>
+          <div class="goal-motto" id="goalMotto">普通 / 稀有 / 史诗 / 传说 · 收集越多稀有越容易</div>
+          <div class="goal-bar"><b id="goalFill"></b></div>
+        </div>
+        <div class="goal-remain" id="goalRemain">本页全对得 <b>1</b> 卡</div>
+      </div>
+
+      <!-- 字表卡 -->
+      <main class="sheet">
+        <div class="grid" id="grid"></div>
+        <div class="pager">
+          <div class="pg-btn" id="prevBtn" onclick="changePage(-1)"><span class="pg-ic">←</span><span class="pg-tx">上一页</span></div>
+          <div class="pbar-wrap">
+            <div class="pbar" id="pbar"><i style="width:0%"></i><span class="pbar-hero" style="left:0%"><img src="cosmos/cards/thumbs/66.webp" alt=""><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><span class="spark s5"></span></span></div>
+            <span class="pbar-txt" id="pbarTxt">1/9</span>
+          </div>
+          <div class="pg-btn" id="nextBtn" onclick="changePage(1)"><span class="pg-tx">下一页</span><span class="pg-ic">→</span></div>
+        </div>
+      </main>
+
+      <!-- 遮罩 -->
+      <div class="mask" id="mask"></div>
+
+      <!-- 神秘卡背预览 -->
+      <div class="goal-modal" id="goalModal">
+        <div class="gm-box" id="gmBox"></div>
+      </div>
+
+      <!-- 顺序提示弹窗 -->
+      <div class="tip-modal" id="tipModal">
+        <div class="tm-box">
+          <div class="tm-icon">!</div>
+          <div class="tm-title" id="tmTitle">按顺序认字</div>
+          <div class="tm-text" id="tmText">请先认高亮边框的字，认完会自动跳到下一个</div>
+          <div class="tm-btn" onclick="closeTipModal()">知道了</div>
+        </div>
+      </div>
+
+      <!-- 获得新勋章庆祝弹窗 -->
+      <div class="cele-modal" id="celeModal">
+        <div class="cele-box">
+          <div class="cele-title" id="celeTitle">获得新勋章</div>
+          <div class="cele-medal">
+            <div class="cele-halo"></div>
+            <div class="cele-glow"></div>
+            <img class="cele-img" id="celeImg" src="" alt="勋章">
+          </div>
+          <div class="cele-name" id="celeName"></div>
+          <div class="cele-no" id="celeNo"></div>
+          <div class="cele-btn" onclick="closeCele()">知道了</div>
+        </div>
+      </div>
+
+      <!-- 页末听声小测 -->
+      <div class="pc-veil" id="pcVeil">
+        <div class="pc-box">
+          <div class="pc-title">🎧 本页听声小测</div>
+          <div class="pc-sub" id="pcSub">听一听，选出听到的字 · 全对得 1 张神秘天体卡</div>
+          <div class="pc-prog"><b id="pcFill"></b></div>
+          <div class="pc-speaker" id="pcSpeaker" onclick="pcReplay()">🔊</div>
+          <div class="pc-tip" id="pcTip">点喇叭可以再听一次</div>
+          <div class="pc-opts" id="pcOpts"></div>
+          <div class="pc-fb" id="pcFb"></div>
+          <div class="pc-foot">一页一小关 · 答错订正后可重测</div>
+        </div>
+      </div>
+
+      <!-- 长按大字卡 -->
+      <div class="bigcard hidden" id="bigcard">
+        <div class="close-x" onclick="closeCard()">✕</div>
+        <div class="char" id="bcChar">水</div>
+        <div class="bc-words" id="bcWords" style="font-size:16px;font-weight:900;color:#9ee7f2;letter-spacing:1px;min-height:22px;"></div>
+        <div class="hint">— 点字弹出大字卡 —</div>
+        <div class="bc-goal" id="bcGoal" onclick="event.stopPropagation();openGoalModal()">
+          <img id="bcGoalImg" alt="目标天体卡">
+          <span><strong id="bcGoalTitle"></strong><em id="bcGoalSub"></em></span>
+        </div>
+        <div class="mark-btns"><span class="mb-ok" onclick="markFromCard('ok')">认识 ✅</span><span class="mb-no" onclick="markFromCard('no')">不认识 ❎</span></div>
+      </div>
+
+      <!-- 当前字组词卡：字表大卡与判断按钮之间 -->
+      <div class="group-hint" id="groupHint">
+        <span class="gh-goal" id="ghGoal" title="查看目标天体卡" onclick="openGoalModal()"><img id="ghGoalImg" alt="目标天体卡"></span>
+        <span class="gh-char" id="ghChar" title="点字朗读">星</span>
+        <span class="gh-py" id="ghPy"></span>
+        <span class="gh-words" id="ghWords"></span>
+      </div>
+
+      <!-- 底部：判断按钮 -->
+      <footer class="footer-bar">
+        <div class="footer-actions">
+          <div class="btn-judge btn-yes" onclick="judgeCurrent('ok')">认识 ✅</div>
+          <div class="btn-judge btn-no" onclick="judgeCurrent('no')">不认识 ❎</div>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <script src="word-bank.js"></script>
+  <script src="word-groups.js"></script>
+  <script src="game-rules.js"></script>
+  <script src="medal-data.js"></script>
+    <script src="atlas-data.js"></script>
+  <script src="atlas-engine.js"></script>
+  <script src="card-reveal.js"></script>
+  <script>
+    // ===== 参数与双入口赛道配置（本地关号 → 全局关号） =====
+    var params = new URLSearchParams(location.search);
+    var TRACK = GAME.trackId(params.get('track'));
+    var localStage = Math.min(Math.max(1, parseInt(params.get('stage') || '1', 10) || 1), GAME.trackStageCount(TRACK));
+    var stage = GAME.localToGlobalStage(TRACK, localStage);
+    var mqSel = params.get('mq') || 'c';   // 跑马灯方案：默认 c（星轨守护者绕行），可选 a / b
+    var info = GAME.stageInfo(stage);
+    var WORDS = info.words;
+    var PAGE_SIZE = info.pageSize;
+    var SHOW_PINYIN = info.showPinyin;
+    var PINYIN = GAME.pinyinMap();
+
+    // ===== 组词提示：天文词优先，认字时展示 1.5 秒强化印象 =====
+    var ASTRO_SET = {};
+    (window.ASTRO_GROUP_CHARS || '').split('').forEach(function(c){ ASTRO_SET[c] = true; });
+    var ghTimer = null;
+    function showWordGroup(ch, hold) {
+      if (!ch) return;
+      var box = document.getElementById('groupHint');
+      if (!box) return;
+      var words = (window.WORD_GROUPS && WORD_GROUPS[ch]) || [ch];
+      var chEl = document.getElementById('ghChar');
+      chEl.textContent = ch;
+      chEl.onclick = function () { playSound(ch); };
+      document.getElementById('ghPy').textContent = SHOW_PINYIN ? (PINYIN[ch] || '') : '';
+      var html = '';
+      words.forEach(function(w, i) {
+        html += '<span class="gw' + (i === 0 && ASTRO_SET[ch] ? ' astro' : '') + '" title="点词朗读"'
+          + ' onclick=\'event.stopPropagation();window.HZ_AUDIO&&HZ_AUDIO.playText("' + w + '")\'>' + w + '</span>';
+      });
+      if (ASTRO_SET[ch]) html += '<span class="gw-tag">✦ 天文</span>';
+      document.getElementById('ghWords').innerHTML = html;
+      box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+      clearTimeout(ghTimer);
+      if (hold) ghTimer = setTimeout(function(){ showWordGroup(currentChar); }, 1500);
+    }
+
+    migrateCards();
+
+    // 本关字数 = 数据源按关卡切分的真实字数（最后一关可能不满）
+    var TOTAL = WORDS.length;
+    var TOTAL_PAGES = Math.ceil(TOTAL / PAGE_SIZE);
+    var page = 1;
+    var state = {};   // 字 -> 'ok'|'no'（跨页保存）
+
+    // ===== 恢复本关已认读记录：重进关卡保留认识/不认识状态，只测未标记的字 =====
+    try {
+      var savedArr = JSON.parse(
+        localStorage.getItem('hz_progress_' + (localStorage.getItem('hz_current') || '小朋友1')) || '[]');
+      var inStage = {};
+      for (var si = 0; si < WORDS.length; si++) inStage[WORDS[si]] = true;
+      for (var sj = 0; sj < savedArr.length; sj++) {
+        var it = savedArr[sj];
+        if (!inStage[it.c] || (it.mark !== 'ok' && it.mark !== 'no')) continue;
+        state[it.c] = it.mark;
+      }
+    } catch (e) {}
+
+    var grid = document.getElementById('grid');
+    grid.classList.add(info.grid === 'advanced' ? 'advanced' : 'junior');
+
+    // 右上角总数 = 本关总字数，进度条分母与此严格一致
+    document.getElementById('totalLabel').textContent = '/ ' + TOTAL;
+
+    document.getElementById('pageTitle').textContent =
+      GAME.TRACKS[TRACK].name + ' · 第' + localStage + '关 · ' + info.phase.name;
+
+    // ===== 渲染当前页 =====
+    function renderPage() {
+      var start = (page - 1) * PAGE_SIZE;
+      var pageWords = WORDS.slice(start, start + PAGE_SIZE);
+      grid.innerHTML = '';
+      pageWords.forEach(function(ch){
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        if (info.grid !== 'advanced') cell.classList.add('has-py');  // 大字样式
+        cell.textContent = ch;
+        if (state[ch] === 'ok') cell.classList.add('ok');
+        if (state[ch] === 'no') cell.classList.add('no');
+        if (ch === currentChar) {
+          cell.classList.add('current');
+          if (mqSel === 'a' || mqSel === 'b' || mqSel === 'c') cell.classList.add('mq-' + mqSel);
+        }
+        cell.setAttribute('data-char', ch);
+        bindCell(cell);
+        grid.appendChild(cell);
+      });
+      document.getElementById('pbarTxt').textContent = page + '/' + TOTAL_PAGES;
+      document.getElementById('prevBtn').classList.toggle('disabled', page === 1);
+      document.getElementById('nextBtn').classList.toggle('disabled', page === TOTAL_PAGES);
+      updateCount();
+      showWordGroup(currentChar || WORDS[start]);
+    }
+
+    function changePage(delta) {
+      if (delta > 0 && !pageComplete()) {
+        showTipModal('本页还没认完', '把这一页的字都认完，才能翻到下一页哦');
+        return;
+      }
+      var np = page + delta;
+      if (np < 1 || np > TOTAL_PAGES) return;
+      page = np;
+      currentChar = firstUntestedInPage(page);
+      renderPage();
+    }
+    function pageComplete() {
+      var start = (page - 1) * PAGE_SIZE;
+      var end = Math.min(start + PAGE_SIZE, TOTAL);
+      for (var i = start; i < end; i++) { if (!state[WORDS[i]]) return false; }
+      return true;
+    }
+
+    // ===== 字格交互：点选 + 长按大字卡 =====
+    var longPressTimer = null, longPressFired = false;
+    var currentChar = null;
+
+    function pageOf(ch) { return Math.floor(WORDS.indexOf(ch) / PAGE_SIZE) + 1; }
+    function nextUntested() {
+      for (var i = 0; i < WORDS.length; i++) {
+        if (!state[WORDS[i]]) return WORDS[i];
+      }
+      return null;
+    }
+    function firstUntestedInPage(p) {
+      var start = (p - 1) * PAGE_SIZE;
+      var end = Math.min(start + PAGE_SIZE, TOTAL);
+      for (var i = start; i < end; i++) { if (!state[WORDS[i]]) return WORDS[i]; }
+      return WORDS[start];
+    }
+
+    // ===== 交互模型：点击即选中 =====
+    // 点击字格 = 直接认读（标记"认识"并高亮），不弹窗；没点的字算不认识
+    // 长按字格可回看大字卡（用于改判认识/不认识）
+    // ===== 字音朗读（系统 TTS，无需语音包） =====
+    function playSound(ch) {
+      if (window.HZ_AUDIO) { HZ_AUDIO.playChar(ch); return; }
+      if (localStorage.getItem('hz_voice_enabled') === '0' || !window.speechSynthesis) return;
+      try {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(ch);
+        u.lang = 'zh-CN'; u.rate = 0.85;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function clickChar(ch) {
+      if (state[ch]) {      // 已认的字：保持选中态，不重复弹窗
+        playSound(ch);
+        currentChar = ch;
+        renderPage();
+        return;
+      }
+      playSound(ch);
+      judgeChar(ch, 'ok');  // 点击即选中 = 认识，自动推进到下一个未认字
+    }
+
+    // 通用提示弹窗（标题/正文可自定义）
+    function showTipModal(title, text) {
+      if (title) document.getElementById('tmTitle').textContent = title;
+      if (text) document.getElementById('tmText').textContent = text;
+      document.getElementById('tipModal').classList.add('show');
+    }
+    function closeTipModal() {
+      document.getElementById('tipModal').classList.remove('show');
+      // 恢复默认文案
+      document.getElementById('tmTitle').textContent = '按顺序认字';
+      document.getElementById('tmText').textContent = '请先认高亮边框的字，认完会自动跳到下一个';
+    }
+
+    // ===== 获得新勋章庆祝弹窗 =====
+    function showMedalCelebrate(m) {
+      if (!m) return;
+      document.getElementById('celeModal').classList.remove('is-card');   // 勋章用圆形框
+      document.getElementById('celeTitle').textContent = '获得新勋章';
+      document.getElementById('celeImg').src = m[2];
+      document.getElementById('celeName').textContent = m[1];
+      document.getElementById('celeNo').textContent = 'NO.' + m[0] + ' · 认字 ' + m[3] + ' 解锁';
+      document.getElementById('celeModal').classList.add('show');
+      // 重新触发旋转发光入场动画
+      var img = document.getElementById('celeImg');
+      img.style.animation = 'none';
+      void img.offsetWidth;
+      img.style.animation = '';
+    }
+
+    // ===== 天体图鉴卡奖励：每测试 8 个不同字加权随机抽 1 张（不剧透、不按序）=====
+    var cardQueue = [];                  // 待展示的卡（与勋章窗排队）
+    var __hzBackPending = false;          // 通关后待返回关卡页
+    function testedKey() { return 'hz_tested_' + currentUserName(); }
+    function getTested() {
+      try {
+        var a = JSON.parse(localStorage.getItem(testedKey()) || '[]');
+        return Array.isArray(a) ? a : [];
+      } catch (e) { return []; }
+    }
+    function saveTested(arr) {
+      if (params.get('demo') === '1') return;   // 演示模式不落库
+      try { localStorage.setItem(testedKey(), JSON.stringify(arr)); } catch (e) {}
+    }
+    function migrateCards() { /* v3 已彻底废弃旧进度，无需迁移 */ }
+    function getCardsGot() { return ATLAS_ENGINE.getGot(currentUserName()); }
+    function saveCardsGot(arr) {
+      if (params.get('demo') === '1') return;
+      try { localStorage.setItem(ATLAS_ENGINE.key(currentUserName()), JSON.stringify(arr)); } catch (e) {}
+    }
+    function drawRandomCard() {
+      if (params.get('demo') === '1') return null;
+      var u = currentUserName();
+      var state = {};
+      try { state = JSON.parse(localStorage.getItem('hz_atlas_state_' + u) || '{}') || {}; } catch (e) { state = {}; }
+      var c = ATLAS_ENGINE.rollCard(getCardsGot(), Math.random, state);
+      if (c) {
+        saveCardsGot(ATLAS_ENGINE.addGot(u, c.id));
+        try { localStorage.setItem('hz_atlas_state_' + u, JSON.stringify(state)); } catch (e) {}
+      }
+      return c;
+    }
+
+    // ===== 实时激励：一页一小关，页末听声全对发 1 张，不剧透下一张是谁 =====
+    function goalState() {
+      var got = getCardsGot();
+      var total = (window.ATLAS && ATLAS.cards.length) || 210;
+      var start = (page - 1) * PAGE_SIZE;
+      var pageChars = WORDS.slice(start, Math.min(start + PAGE_SIZE, TOTAL));
+      var doneOnPage = pageChars.filter(function (c) { return state[c]; }).length;
+      return { gotCount: got.length, total: total, allDone: got.length >= total,
+               step: doneOnPage, pageChars: pageChars.length, checked: getCheckedPages().length };
+    }
+    function renderGoal() {
+      var g = goalState();
+      var pct = Math.min(100, Math.round(g.step / Math.max(1, g.pageChars) * 100));
+      document.getElementById('goalName').textContent = g.allDone ? '全部集齐！' : '✦ 一页一小关';
+      document.getElementById('goalMotto').textContent = g.allDone
+        ? '天体图鉴全部收入囊中' : '本页学完做听声小测 · 全对随机得 1 张';
+      document.getElementById('goalRemain').innerHTML = g.allDone ? '全部集齐' : '本页全对得 <b>1</b> 卡';
+      document.getElementById('goalFill').style.width = pct + '%';
+      document.getElementById('goalStrip').classList.toggle('got-all', g.allDone);
+      ['goalThumb', 'ghGoalImg', 'bcGoalImg'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.src = 'assets/mystery-card.svg';
+      });
+      document.getElementById('bcGoalTitle').textContent = g.allDone
+        ? '全部天体卡已集齐' : '本页听声全对即得 1 张神秘卡';
+      document.getElementById('bcGoalSub').textContent = '已收集 ' + g.gotCount + '/' + g.total + ' · 已通过 ' + g.checked + ' 页';
+      var box = document.getElementById('gmBox');
+      if (box) box.innerHTML = CARD_REVEAL.mysteryHTML() +
+        '<div class="gm-bar"><b id="gmFill" style="width:' + pct + '%"></b></div>' +
+        '<div class="gm-remain">' + (g.allDone ? '天体卡全部集齐！' : '本页已认 ' + g.step + '/' + g.pageChars + ' 字 · 听声全对得 1 张卡 · 已收集 ' + g.gotCount + '/' + g.total) + '</div>' +
+        '<div class="gm-btn" onclick="closeGoalModal()">继续认字</div>';
+    }
+    function openGoalModal() {
+      renderGoal();
+      document.getElementById('goalModal').classList.add('show');
+    }
+    function closeGoalModal() {
+      document.getElementById('goalModal').classList.remove('show');
+    }
+    document.getElementById('goalModal').addEventListener('click', function (e) {
+      if (e.target === this) closeGoalModal();
+    });
+
+    // ===== 页末听声验收：一页 = 一小关，全对发 1 张天体卡 =====
+    var pc = null;
+    function checkedKey() { return 'hz_page_checked_' + currentUserName(); }
+    function getCheckedPages() {
+      try { var a = JSON.parse(localStorage.getItem(checkedKey()) || '[]'); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    }
+    function isPageChecked(p) { return getCheckedPages().indexOf(stage + ':' + p) >= 0; }
+    function markPageChecked(p) {
+      var a = getCheckedPages(), k = stage + ':' + p;
+      if (a.indexOf(k) < 0) { a.push(k); try { localStorage.setItem(checkedKey(), JSON.stringify(a)); } catch (e) {} }
+    }
+    function pcPickWord(ch) {
+      var ws = (window.WORD_GROUPS && WORD_GROUPS[ch]) || [];
+      var astro = {}, agc = window.ASTRO_GROUP_CHARS;
+      if (agc) {
+        if (Array.isArray(agc)) agc.forEach(function (x) { astro[x] = 1; });
+        else Object.keys(agc).forEach(function (x) { astro[x] = agc[x]; });
+      }
+      var cands = ws.filter(function (w) { return typeof w === 'string' && w.indexOf(ch) >= 0 && w.length >= 2; });
+      cands.sort(function (a, b) {
+        var sa = (astro[a] ? 0 : 2) + (a.indexOf(ch) === 0 ? 0 : 1);
+        var sb = (astro[b] ? 0 : 2) + (b.indexOf(ch) === 0 ? 0 : 1);
+        return sa - sb || a.length - b.length;
+      });
+      return cands[0] || ch;
+    }
+    function pcSpeak(ch) {
+      var w = pcPickWord(ch);
+      var text = (w === ch) ? ch
+        : (ch === '的' || w.indexOf('的') >= 0 ? w + '，' + ch : w + '的' + ch);
+      var sp = document.getElementById('pcSpeaker');
+      sp.classList.add('playing');
+      var off = function () { sp.classList.remove('playing'); };
+      if (window.HZ_AUDIO) HZ_AUDIO.playText(text, { rate: 0.9, onend: off, onerror: off });
+      else off();
+    }
+    function pcReplay() { if (pc && !pc.answered) pcSpeak(pc.queue[pc.idx]); }
+    window.pcReplay = pcReplay;
+    function pcDistractors(ch, chars) {
+      var pool = chars.filter(function (x) { return x !== ch; });
+      var idx = WORDS.indexOf(ch);
+      for (var d = 1; pool.length < 3 && d < 40; d++) {
+        [idx - d, idx + d].forEach(function (k) {
+          if (pool.length < 3 && k >= 0 && k < WORDS.length && WORDS[k] !== ch && pool.indexOf(WORDS[k]) < 0) pool.push(WORDS[k]);
+        });
+      }
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      }
+      return pool.slice(0, 3);
+    }
+    function pcMarkWrong(ch) {
+      if (params.get('demo') === '1') return;
+      try {
+        var k = 'hz_progress_' + currentUserName();
+        var arr = JSON.parse(localStorage.getItem(k) || '[]');
+        if (!Array.isArray(arr)) arr = [];
+        arr.push({ c: ch, mark: 'no', level: 'all', p: (window.GAME && GAME.pinyinMap && GAME.pinyinMap()[ch]) || '' });
+        localStorage.setItem(k, JSON.stringify(arr));
+      } catch (e) {}
+    }
+    function renderPcQuestion() {
+      if (!pc) return;
+      clearTimeout(pc.timer); clearTimeout(pc.speakTimer);
+      if (pc.idx >= pc.queue.length) {
+        if (pc.retry.length) {
+          pc.queue = pc.retry.slice(); pc.retry = []; pc.idx = 0; pc.round++;
+          document.getElementById('pcFb').innerHTML = '还有 <b>' + pc.queue.length + '</b> 个字没认全，再听一次～';
+        } else { pcSuccess(); return; }
+      }
+      var ch = pc.queue[pc.idx];
+      pc.answered = false;
+      var opts = [ch].concat(pcDistractors(ch, pc.chars));
+      for (var i = opts.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)); var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+      }
+      document.getElementById('pcFill').style.width = Math.round(pc.idx / Math.max(1, pc.queue.length) * 100) + '%';
+      document.getElementById('pcSub').textContent = pc.round > 1
+        ? '订正重测 · 全对得 1 张神秘天体卡' : '听一听，选出听到的字 · 全对得 1 张神秘天体卡';
+      document.getElementById('pcTip').textContent = '点喇叭可以再听一次';
+      document.getElementById('pcFb').textContent = '';
+      var box = document.getElementById('pcOpts');
+      box.innerHTML = opts.map(function (o) { return '<div class="pc-opt" data-c="' + o + '">' + o + '</div>'; }).join('');
+      var cells = box.querySelectorAll('.pc-opt');
+      for (var m = 0; m < cells.length; m++) {
+        cells[m].onclick = function () { pcAnswer(this.getAttribute('data-c')); };
+      }
+      pc.speakTimer = setTimeout(function () { pcSpeak(ch); }, 260);
+    }
+    function pcAnswer(ch) {
+      if (!pc || pc.answered) return;
+      pc.answered = true;
+      var target = pc.queue[pc.idx], ok = ch === target;
+      var cells = document.querySelectorAll('#pcOpts .pc-opt');
+      for (var i = 0; i < cells.length; i++) {
+        var o = cells[i].getAttribute('data-c');
+        if (o === target) cells[i].classList.add('ok');
+        else if (o === ch) cells[i].classList.add('bad');
+        else cells[i].classList.add('dim');
+      }
+      var fb = document.getElementById('pcFb');
+      if (ok) {
+        fb.innerHTML = '✅ 答对啦！「' + target + '」';
+        pc.timer = setTimeout(function () { pc.idx++; renderPcQuestion(); }, 750);
+      } else {
+        pc.retry.push(target);
+        pcMarkWrong(target);
+        fb.innerHTML = '💡 正确答案是「<b>' + target + '</b>」· ' + pcPickWord(target) + ' · 稍后重测';
+        pc.timer = setTimeout(function () { pc.idx++; renderPcQuestion(); }, 1400);
+      }
+    }
+    function pcSuccess() {
+      if (!pc) return;
+      var donePage = pc.page, chars = pc.chars.slice();
+      pc = null;
+      document.getElementById('pcFill').style.width = '100%';
+      document.getElementById('pcFb').innerHTML = '🌟 本页全对！正在送上神秘天体卡…';
+      document.getElementById('pcOpts').innerHTML = '';
+      markPageChecked(donePage);
+      var testedArr = getTested();
+      chars.forEach(function (c) { if (testedArr.indexOf(c) < 0) testedArr.push(c); });
+      saveTested(testedArr);
+      var drawn = drawRandomCard();
+      setTimeout(function () {
+        document.getElementById('pcVeil').classList.remove('show');
+        renderGoal();
+        if (drawn) {
+          cardQueue.push(drawn);
+          __hzPendingPageAdvance = donePage;
+          if (!document.getElementById('celeModal').classList.contains('show')) showQueuedCard();
+        } else advanceAfterCheck(donePage);
+      }, 900);
+    }
+    function startPageCheck(pageNo) {
+      if (isPageChecked(pageNo)) { advanceAfterCheck(pageNo); return; }
+      if (document.getElementById('celeModal').classList.contains('show')) {
+        __hzPendingPageCheck = pageNo; return;
+      }
+      var start = (pageNo - 1) * PAGE_SIZE;
+      var chars = WORDS.slice(start, Math.min(start + PAGE_SIZE, TOTAL));
+      if (!chars.length) { advanceAfterCheck(pageNo); return; }
+      pc = { page: pageNo, chars: chars, queue: chars.slice(), retry: [], idx: 0,
+             answered: false, round: 1, timer: 0, speakTimer: 0 };
+      document.getElementById('pcVeil').classList.add('show');
+      renderPcQuestion();
+    }
+    window.__pageCheckState = function () { return pc; };
+
+    function advanceAfterCheck(pageNo) {
+      __hzPendingPageAdvance = 0;
+      if (window.HZ_AUDIO) HZ_AUDIO.stop();
+      if (pageNo < TOTAL_PAGES && nextUntested()) {
+        page = pageNo + 1;
+        currentChar = firstUntestedInPage(page);
+        renderPage();
+      } else if (!nextUntested()) {
+        renderPage(); finishTest();
+      } else {
+        currentChar = null;
+        renderPage();
+      }
+    }
+
+    var __hzPendingPageAdvance = 0;   // 页末验收发卡后待翻页
+    var __hzPendingPageCheck = 0;     // 勋章窗关闭后待启动页末验收
+    function showQueuedCard() {
+      if (!cardQueue.length) {
+        if (__hzPendingPageAdvance) { advanceAfterCheck(__hzPendingPageAdvance); return; }
+        if (__hzPendingPageCheck) { var cp = __hzPendingPageCheck; __hzPendingPageCheck = 0; startPageCheck(cp); return; }
+        if (__hzBackPending) { __hzBackPending = false; setTimeout(goBack, 250); }
+        return;
+      }
+      var c = cardQueue.shift();
+      CARD_REVEAL.show(c, showQueuedCard);
+    }
+    function closeCele() {
+      document.getElementById('celeModal').classList.remove('show');
+      if (cardQueue.length) { showQueuedCard(); return; }
+      if (__hzPendingPageCheck) { var cp = __hzPendingPageCheck; __hzPendingPageCheck = 0; startPageCheck(cp); return; }
+      if (__hzPendingPageAdvance) { advanceAfterCheck(__hzPendingPageAdvance); return; }
+      if (__hzBackPending) { __hzBackPending = false; setTimeout(goBack, 250); }
+    }
+
+    // 按钮/大字卡判断并推进：标 ok 或 no →
+    //   ① 整关都测完 → 直接出结果
+    //   ② 本页刚好认完最后一个字 → 自动翻到下一页
+    //   ③ 否则页内推进到下一个未判断字；本页认完但不自动翻（回看/改判时停在原页）
+    function judgeChar(ch, mark) {
+      var hadUntested = !!nextUntested();   // 标记前是否还有未测字（整关维度）
+      var pageWasComplete = pageComplete(); // 标记前本页是否已认完（用来识别「刚刚认完」）
+      // 勋章检测：标记前已获得勋章数 vs 标记后（认字每跨过门槛即获得新勋章，弹庆祝窗）
+      var beforeMedal = (window.GAME && window.MEDAL_GOT) ? MEDAL_GOT(GAME.stats().ok).length : 0;
+      state[ch] = mark;
+      saveProgress();
+      var afterMedal = (window.GAME && window.MEDAL_GOT) ? MEDAL_GOT(GAME.stats().ok).length : 0;
+      if (afterMedal > beforeMedal) {
+        var gotList = MEDAL_GOT(GAME.stats().ok);
+        showMedalCelebrate(gotList[gotList.length - 1]);
+      }
+      renderGoal();   // 实时刷新本页认读进度
+      // 刚刚把本页最后一个字认完 → 页末听声小测（一页一小关，全对发 1 卡）
+      if (!pageWasComplete && pageComplete()) {
+        startPageCheck(page);
+        return;
+      }
+      var next = nextUntested();
+      if (!next) {
+        if (hadUntested) { renderPage(); finishTest(); return; }
+        renderPage(); return;               // 本关已全部测过，仅改判，不再弹完成窗
+      }
+      var np = pageOf(next);
+      if (np !== page) {
+        currentChar = null;                 // 本页已认完：不自动跳下一页，等手动翻页
+        renderPage();
+        return;
+      }
+      currentChar = next;
+      renderPage();
+    }
+    function judgeCurrent(mark) {
+      if (!currentChar) return;
+      judgeChar(currentChar, mark);
+    }
+    // 每次判定先展示刚认字的组词 1.5 秒，再回到当前待认字
+    var _judgeChar = judgeChar;
+    judgeChar = function(ch, mark) {
+      _judgeChar(ch, mark);
+      showWordGroup(ch, true);
+    };
+
+    function updateCount() {
+      var done = 0;
+      for (var k in state) done++;
+      document.getElementById('countDone').textContent = done;
+      var pct = TOTAL ? Math.round(done / TOTAL * 100) : 0;
+      var pb = document.getElementById('pbar');
+      if (pb) {
+        pb.querySelector('i').style.width = pct + '%';
+        pb.querySelector('.pbar-hero').style.left = pct + '%';
+      }
+    }
+
+    // ===== 认读结果落库：按当前用户写入 localStorage，供「识字库/错题本」读取 =====
+    function currentUserName() {
+      try { return localStorage.getItem('hz_current') || '小朋友1'; }
+      catch (e) { return '小朋友1'; }
+    }
+    function saveProgress() {
+      if (params.get('demo') === '1') return;   // 演示模式不落库
+      try {
+        var key = 'hz_progress_' + currentUserName();
+        var arr = [];
+        try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+        var map = {};
+        // 单轨统一按字合并，同一字只保留一条记录
+        for (var i = 0; i < arr.length; i++) {
+          var it = arr[i];
+          map[it.c] = it;
+        }
+        for (var k in state) {
+          map[k] = { c: k, mark: state[k], level: 'all', p: (PINYIN[k] || '') };
+        }
+        var out = [];
+        for (var k2 in map) out.push(map[k2]);
+        localStorage.setItem(key, JSON.stringify(out));
+      } catch (e) {}
+    }
+    function startPress(cell) {
+      longPressFired = false;
+      longPressTimer = setTimeout(function(){
+        longPressFired = true;
+        openCard(cell.getAttribute('data-char'));
+      }, 500);
+    }
+    function cancelPress() { clearTimeout(longPressTimer); }
+    function bindCell(cell) {
+      cell.addEventListener('mousedown', function(){ startPress(cell); });
+      cell.addEventListener('mouseup', cancelPress);
+      cell.addEventListener('mouseleave', cancelPress);
+      cell.addEventListener('touchstart', function(){ startPress(cell); }, {passive:true});
+      cell.addEventListener('touchend', cancelPress);
+      cell.addEventListener('click', function(){
+        if (longPressFired) { longPressFired = false; return; }
+        clickChar(cell.getAttribute('data-char'));
+      });
+    }
+
+    // ===== 大字卡 =====
+    var card = document.getElementById('bigcard');
+    var mask = document.getElementById('mask');
+    function openCard(ch) {
+      playSound(ch);
+      document.getElementById('bcChar').textContent = ch;
+      var gw = (window.WORD_GROUPS && WORD_GROUPS[ch]) || [];
+      document.getElementById('bcWords').textContent = gw.length ? gw.join(' · ') : '';
+      card.classList.remove('hidden');
+      mask.classList.add('show');
+    }
+    function closeCard() {
+      card.classList.add('hidden');
+      mask.classList.remove('show');
+    }
+    mask.addEventListener('click', closeCard);
+
+    function markFromCard(mark) {
+      var ch = document.getElementById('bcChar').textContent;
+      closeCard();
+      judgeChar(ch, mark);
+    }
+
+    // ===== 完成检测：认识的=点过的字；其余（不认识+未测）都算不认识 =====
+    // 通关后等卡片/勋章庆祝窗展示完，自动返回关卡页
+    function finishTest() {
+      var m = document.getElementById('celeModal');
+      var cr = document.querySelector('.cr-veil.show');
+      if ((m && m.classList.contains('show')) || cr || (cardQueue && cardQueue.length)) {
+        __hzBackPending = true;   // 弹窗/队列还有内容，先展示完再回
+        return;
+      }
+      setTimeout(goBack, 700);    // 无弹窗：短暂停留后自动返回
+    }
+    function goBack() {
+      location.href = 'level-map.html';
+    }
+
+    // ===== 演示模式：自动弹出大字卡（用于设计图渲染） =====
+    if (params.get('demo') === '1') {
+      state['水'] = 'ok';
+      currentChar = '水';
+      openCard('水');
+    }
+    if (params.get('tip') === '1') showTipModal();
+    currentChar = currentChar || (nextUntested() || WORDS[0]);
+    renderPage();
+    renderGoal();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+  </script>
+  <script src="audio-index.js"></script>
+  <script src="hz-audio.js"></script>
+</body>
+</html>

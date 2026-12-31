@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="390" data-canvas-height="844">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星辰识字</title>
+<style>
+  html { }
+  body { animation: hzPageIn .3s ease both; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: #080c20;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* ===== 全屏背景 ===== */
+  .screen {
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .bg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  /* 顶部渐变遮罩：提升标题区对比度 */
+  .shade-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 42%;
+    background: linear-gradient(180deg, rgba(6,18,24,.78) 0%, rgba(6,18,24,.42) 55%, rgba(6,18,24,0) 100%);
+  }
+  /* 底部渐变遮罩：托住底部文字 */
+  .shade-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 18%;
+    background: linear-gradient(0deg, rgba(6,18,24,.55) 0%, rgba(6,18,24,0) 100%);
+  }
+  /* 微光粒子氛围 */
+  .glow {
+    position: absolute; border-radius: 50%; filter: blur(2px); pointer-events: none;
+    background: radial-gradient(circle, rgba(110,231,245,.85) 0%, rgba(110,231,245,0) 70%);
+  }
+  .glow-1 { width: 140px; height: 140px; top: 22%; right: -30px; opacity: .5; }
+  .glow-2 { width: 90px; height: 90px; bottom: 24%; left: -20px; opacity: .35; }
+  .glow-3 { width: 70px; height: 70px; bottom: 38%; right: 12%; opacity: .3; }
+
+  /* ===== 内容容器 =====
+     纵向尺寸全部用 clamp(最小值, vh, 原设计值)：
+     高屏保持原比例，矮屏（小手机 / 窄预览窗）自动等比压缩，保证一屏放下 */
+  .wrap {
+    position: relative; z-index: 2;
+    height: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + clamp(16px, 4.4vh, 52px)) 14px
+             calc(env(safe-area-inset-bottom, 0px) + clamp(62px, 11.5vh, 104px));
+    display: flex; flex-direction: column;
+    overflow-y: auto; /* 极端矮屏兜底：内部滚动，不与顶栏/底栏重叠 */
+  }
+
+  /* ===== 底部 Tab 栏 ===== */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: flex; justify-content: center; gap: clamp(8px, 2.5vw, 10px);
+    padding: clamp(6px, 1.2vh, 10px) 16px calc(clamp(6px, 1.2vh, 10px) + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(6,18,24,0) 0%, rgba(6,18,24,.55) 60%);
+  }
+  .tab {
+    pointer-events: auto;
+    flex: 1; max-width: 210px;
+    display: flex; align-items: center; justify-content: center; gap: clamp(5px, 1.5vw, 7px);
+    padding: clamp(8px, 1.65vh, 12px) 0; border-radius: 999px;
+    background: rgba(8,20,28,.72);
+    border: 1.5px solid rgba(255,255,255,.3);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: rgba(255,255,255,.78);
+    font-size: clamp(12.5px, 1.9vh, 15px); font-weight: 800; letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .tab:active { transform: scale(.95); }
+  .tab svg { width: clamp(16px, 2.5vh, 20px); height: clamp(16px, 2.5vh, 20px); flex: none; }
+  .tab.active {
+    color: #063b4a;
+    background: linear-gradient(180deg, #6ee7f5, #22a8c4);
+    border-color: #b8f5ff;
+    box-shadow: 0 4px 0 #0f7a8c, 0 8px 18px rgba(34,168,196,.4);
+  }
+
+  /* ===== 顶部品牌区 ===== */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: clamp(5px, 1.6vw, 8px); }
+  .brand { display: flex; align-items: center; gap: clamp(6px, 2vw, 10px); flex: 1 1 auto; min-width: 0; }
+
+  .badge {
+    width: clamp(38px, 6.2vh, 56px); height: clamp(38px, 6.2vh, 56px); flex: none;
+    border-radius: clamp(12px, 2vh, 18px);
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.25) 18%, transparent 42%),
+      linear-gradient(135deg, #6ee7f5 0%, #38bdf8 55%, #0891b2 100%);
+    border: 2px solid #b8f5ff;
+    box-shadow: 0 0 0 3px rgba(34,168,196,.45), 0 10px 24px rgba(0,0,0,.35), inset 0 -4px 8px rgba(12,96,116,.45);
+    display: flex; align-items: center; justify-content: center;
+    transform: rotate(-6deg);
+  }
+  .badge-inner {
+    width: clamp(23px, 3.8vh, 34px); height: clamp(23px, 3.8vh, 34px);
+    background: linear-gradient(135deg, #5fd4ff 0%, #2f7bff 100%);
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    box-shadow: 0 0 14px rgba(95,212,255,.95), inset 0 0 6px rgba(255,255,255,.8);
+  }
+  .brand-text { display: flex; flex-direction: column; gap: clamp(1px, .35vh, 3px); min-width: 0; }
+  .title {
+    font-size: clamp(19px, 3.45vh, 31px); font-weight: 900;
+    letter-spacing: clamp(1px, .45vw, 3px); line-height: 1.1;
+    white-space: nowrap;
+    color: #fff;
+    text-shadow: 0 2px 0 #b8860b, 0 4px 12px rgba(0,0,0,.55), 0 0 26px rgba(110,231,245,.55);
+  }
+  .subtitle {
+    display: flex; flex-direction: column; gap: 1px;
+    font-size: clamp(9.5px, 1.4vh, 12px); font-weight: 600;
+    letter-spacing: clamp(.5px, .3vw, 1.5px); color: #cffafe;
+    text-shadow: 0 1px 4px rgba(0,0,0,.8);
+  }
+  .subtitle em { font-style: normal; color: #8fe0ff; }
+
+  /* ===== 右上角图标：设置 / 个人主页 ===== */
+  .top-icons { display: flex; align-items: center; gap: 10px; flex: none; }
+  .icon-btn {
+    height: clamp(32px, 5vh, 42px); flex: none;
+    padding: 0 clamp(9px, 2.4vw, 14px);
+    border-radius: 999px;
+    background: rgba(255,255,255,.94);
+    border: 1.5px solid rgba(255,255,255,.7);
+    box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.8);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    color: #1b2352;
+    font-size: clamp(12px, 1.8vh, 14px); font-weight: 800; letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .icon-btn svg { width: 19px; height: 19px; flex: none; stroke: #1b2352; }
+  .icon-btn:active { transform: scale(.9); background: rgba(255,255,255,.78); }
+
+  /* ===== 中部：双入口闯关 + 共享检验（核心 —— 高度随视口压缩） ===== */
+  .modules {
+    flex: 0 0 auto;
+    margin: auto 0; /* 空间足够时居中；不足时 margin 归零，不向上溢出 */
+    display: flex; flex-direction: column;
+    gap: clamp(7px, 1.5vh, 16px);
+    padding: clamp(4px, 1vh, 14px) 0 clamp(3px, 1vh, 10px);
+  }
+  .module {
+    position: relative;
+    border-radius: clamp(16px, 2.8vh, 26px);
+    padding: clamp(8px, 1.9vh, 22px) clamp(11px, 3.4vw, 18px);
+    display: flex; flex-direction: row; align-items: center; text-align: left;
+    gap: clamp(7px, 2.4vw, 12px);
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform .18s ease, box-shadow .18s ease;
+    overflow: hidden;
+  }
+  .module:hover { transform: translateY(-3px) scale(1.012); }
+
+  /* 三模块共用同一套深空星云玻璃视觉，仅微光色相不同 */
+  .module-gold, .module-blue, .module-violet {
+    min-height: clamp(64px, 13vh, 150px);
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,.05) 30%, transparent 45%),
+      linear-gradient(180deg, #0e6d7a 0%, #124b7a 60%, #1b3670 100%);
+    border: 2px solid #7ff0e4;
+    box-shadow: 0 0 0 3px rgba(34,168,196,.5), 0 10px 22px rgba(0,0,0,.38), inset 0 2px 0 rgba(255,255,255,.7), inset 0 -8px 16px rgba(3,40,60,.35);
+  }
+  .module-blue {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,.05) 30%, transparent 45%),
+      linear-gradient(180deg, #1b6ba6 0%, #1b4f94 60%, #1c3578 100%);
+    border: 2px solid #9fd8ff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.45), 0 10px 22px rgba(0,0,0,.38), inset 0 2px 0 rgba(255,255,255,.7), inset 0 -8px 16px rgba(10,30,90,.35);
+  }
+  .module-blue .tag {
+    color: #dbeafe;
+    background: linear-gradient(180deg, #1e3a8a 0%, #0f2559 100%);
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 2px rgba(30,58,138,.6), 0 0 14px rgba(96,165,250,.5), 0 4px 10px rgba(0,0,0,.35);
+  }
+  .module-blue .m-bar { border-color: rgba(147,197,253,.5); }
+  .module-blue .m-bar-fill { background: linear-gradient(90deg, #6ee7f5, #93c5fd); }
+  .module-blue .avatar { border-color: #dbeafe; box-shadow: 0 0 0 3px rgba(59,130,246,.5), 0 8px 18px rgba(0,0,0,.35); }
+  .module-violet {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,.05) 30%, transparent 45%),
+      linear-gradient(180deg, #11677d 0%, #1a437f 60%, #22336f 100%);
+    border-color: #9de7f5;
+    box-shadow: 0 0 0 3px rgba(110,231,245,.42), 0 10px 22px rgba(0,0,0,.38), inset 0 2px 0 rgba(255,255,255,.7), inset 0 -8px 16px rgba(3,40,60,.35);
+  }
+  .module-violet .m-bar { border-color: rgba(110,231,245,.5); }
+  .module-violet .m-bar-fill { background: linear-gradient(90deg, #6ee7f5, #a78bfa); }
+  /* 卡片头像（主角） */
+  .avatar {
+    width: clamp(42px, 7.6vh, 78px); height: clamp(42px, 7.6vh, 78px); flex: none;
+    border-radius: 50%;
+    object-fit: cover; object-position: center top;
+    border: clamp(2px, .38vh, 3px) solid #b8f5ff;
+    box-shadow: 0 0 0 3px rgba(150,95,10,.55), 0 8px 18px rgba(0,0,0,.35);
+  }
+
+  /* 卡片文字 */
+  .module-text { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(3px, .75vh, 6px); min-width: 0; flex: 1 1 auto; }
+  .m-sub {
+    font-size: clamp(17px, 2.6vh, 24px); font-weight: 900; letter-spacing: 0px; line-height: 1.2; color: #fff;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(90,50,5,.55), 0 3px 10px rgba(0,0,0,.35);
+  }
+  .m-desc { font-size: clamp(10px, 1.4vh, 13px); font-weight: 800; color: rgba(230,252,255,.88); line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-bar { width: 100%; max-width: 280px; height: 7px; border-radius: 999px; overflow: hidden;
+    background: rgba(4,24,36,.55); border: 1px solid rgba(126,240,228,.45); }
+  .m-bar-fill { height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #6ee7f5, #ffd166); transition: width .4s ease; }
+  .m-prog { font-size: clamp(9px, 1.3vh, 12px); font-weight: 800; color: #bff5e6;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-tags { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(4px, 1vh, 8px); flex: none; margin-top: 0; padding-right: clamp(10px, 2.6vw, 20px); }
+  .tag {
+    font-size: clamp(16px, 2.4vh, 23px); font-weight: 900; letter-spacing: 1px; line-height: 1;
+    padding: clamp(7px, 1.4vh, 12px) clamp(10px, 2.2vw, 16px); border-radius: clamp(12px, 2vh, 18px);
+    white-space: nowrap;
+    color: #cffafe;
+    background: linear-gradient(180deg, #6b3c07 0%, #4a2504 100%);
+    border: 2px solid #5eead4;
+    box-shadow: 0 0 0 2px rgba(90,50,5,.6), 0 0 16px rgba(255,190,80,.55), 0 4px 10px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25);
+    text-shadow: 0 2px 0 rgba(50,25,0,.6);
+  }
+
+  /* ===== 首页三块：等级 / 勋章 / 卡片 ===== */
+  .stats {
+    flex: none;
+    display: flex; align-items: stretch; gap: clamp(7px, 2.2vw, 11px);
+    margin-top: clamp(4px, 1.2vh, 12px);
+  }
+  .stat {
+    flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(3px, .8vh, 6px);
+    padding: clamp(8px, 1.7vh, 14px) clamp(5px, 1.4vw, 9px);
+    border-radius: clamp(15px, 2.6vh, 22px);
+    background: linear-gradient(180deg, rgba(20,40,52,.85), rgba(10,24,34,.85));
+    border: 1.5px solid rgba(110,231,245,.45);
+    box-shadow: 0 12px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
+    text-decoration: none; cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .stat:active { transform: scale(.96); border-color: rgba(159,216,255,.9); }
+  .stat-ic {
+    width: clamp(28px, 4.6vh, 38px); height: clamp(28px, 4.6vh, 38px); flex: none;
+    border-radius: clamp(9px, 1.6vh, 13px);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .stat-ic svg { width: 60%; height: 60%; }
+  .stat-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stat-ic.gold {
+    background: radial-gradient(circle at 35% 30%, #cffafe 0%, #6ee7f5 45%, #22a8c4 100%);
+    box-shadow: 0 0 12px rgba(110,231,245,.8), inset 0 -2px 3px rgba(160,100,10,.5);
+  }
+  .stat-ic.gold svg { stroke: #063b4a; }
+  .stat-ic.blue {
+    background: transparent;
+    box-shadow: none;
+  }
+  .stat-ic.blue img { object-fit: cover; object-position: center 26%; border: 2px solid rgba(255,255,255,.85); box-sizing: border-box; }
+  .stat-ic.blue svg { stroke: #fff; }
+  .stat-ic.medal {
+    border-radius: 50%;
+    background: rgba(110,231,245,.16);
+    border: 1.5px solid rgba(110,231,245,.6);
+    box-shadow: 0 0 10px rgba(110,231,245,.45), inset 0 0 6px rgba(110,231,245,.25);
+  }
+  .stat-v {
+    font-size: clamp(14px, 2.05vh, 19px); font-weight: 900; letter-spacing: .5px; line-height: 1.1;
+    color: #6ee7f5; text-shadow: 0 2px 6px rgba(0,0,0,.45);
+    white-space: nowrap;
+  }
+  .stat-v .of { font-style: normal; font-size: .7em; font-weight: 800; color: rgba(255,255,255,.6); }
+  .stat-l {
+    font-size: clamp(9px, 1.35vh, 11.5px); font-weight: 800; letter-spacing: 1.5px;
+    color: rgba(207,250,254,.82); white-space: nowrap;
+  }
+
+  /* ===== 底部 ===== */
+  .foot {
+    text-align: center;
+    font-size: clamp(9px, 1.4vh, 12px); font-weight: 600; letter-spacing: clamp(.5px, .35vw, 2px); color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 4px rgba(0,0,0,.8);
+    padding-top: clamp(3px, .9vh, 10px);
+    white-space: nowrap;
+  }
+  .foot .dot { color: #6ee7f5; padding: 0 6px; }
+
+  /* ===== 轻提示 ===== */
+  .toast {
+    position: absolute; z-index: 9; left: 50%; bottom: 16%;
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(6,18,24,.9); color: #fff;
+    border: 1.5px solid rgba(255,255,255,.4); border-radius: 14px;
+    padding: 10px 20px; font-size: 14px; font-weight: 700; letter-spacing: 1px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== 极窄屏兜底（≤360px）：只做左右留白收紧 ===== */
+  @media (max-width: 360px) {
+    .wrap { padding-left: 9px; padding-right: 9px; }
+    .module { padding-left: 10px; padding-right: 10px; }
+    .tab { letter-spacing: 1px; }
+  }
+
+  /* ===== iPad / 宽屏适配：双卡保持上下结构，整体居中，尺寸随视口高度等比缩放 ===== */
+  @media (min-width: 700px) {
+    .wrap { max-width: 720px; padding: calc(env(safe-area-inset-top, 0px) + clamp(40px, 6.5vh, 64px)) 44px calc(env(safe-area-inset-bottom, 0px) + clamp(60px, 10vh, 130px)); }
+    .title { font-size: clamp(20px, 4vh, 54px); letter-spacing: clamp(2px, .8vw, 10px); }
+    .subtitle { flex-direction: row; gap: 10px; font-size: clamp(10px, 1.6vh, 20px); letter-spacing: clamp(1px, .26vw, 3px); }
+    .modules { flex-direction: column; align-items: center; gap: clamp(5px, 1.2vh, 24px); padding: clamp(2px, .6vh, 26px) 0 6px; }
+    .module { flex: none; width: min(620px, 100%); flex-direction: row; text-align: left; padding: clamp(6px, 2.2vh, 32px) clamp(14px, 3vw, 36px); gap: clamp(10px, 2.2vw, 24px); }
+    .avatar { width: clamp(40px, 9vh, 140px); height: clamp(40px, 9vh, 140px); }
+    .m-sub { font-size: clamp(15px, 3vh, 38px); }
+    .m-tags { justify-content: center; flex-direction: row; gap: clamp(4px, 1vh, 8px); }
+    .tag { font-size: clamp(13px, 2.4vh, 30px); padding: clamp(4px, 1vh, 12px) clamp(10px, 2.2vw, 24px); border-radius: clamp(12px, 2vh, 18px); }
+    .stats { gap: clamp(7px, 2vw, 18px); margin-top: clamp(4px, 1.2vh, 20px); }
+    .stat { padding: clamp(6px, 1.3vh, 20px) clamp(6px, 1.4vw, 16px); gap: clamp(3px, .7vh, 9px); border-radius: clamp(14px, 2.2vh, 24px); }
+    .stat-ic { width: clamp(24px, 4.6vh, 62px); height: clamp(24px, 4.6vh, 62px); border-radius: clamp(9px, 1.6vh, 20px); }
+    .stat-ic.medal { border-radius: 50%; }
+    .stat-v { font-size: clamp(13px, 2.8vh, 38px); }
+    .stat-l { font-size: clamp(9px, 1.4vh, 20px); letter-spacing: clamp(1px, .3vw, 4px); }
+    .badge { width: clamp(34px, 6vh, 76px); height: clamp(34px, 6vh, 76px); border-radius: clamp(12px, 1.8vh, 24px); }
+    .badge-inner { width: clamp(19px, 3.4vh, 42px); height: clamp(19px, 3.4vh, 42px); }
+    .icon-btn { height: clamp(30px, 4.8vh, 56px); padding: 0 clamp(10px, 2vw, 22px); font-size: clamp(11px, 1.5vh, 18px); gap: clamp(4px, .8vw, 8px); }
+    .icon-btn svg { width: clamp(15px, 2.2vh, 25px); height: clamp(15px, 2.2vh, 25px); }
+    .tab { font-size: clamp(11px, 1.6vh, 20px); letter-spacing: clamp(1px, .26vw, 3px); padding: clamp(5px, 1vh, 12px) 0; }
+    .tab svg { width: clamp(15px, 2.2vh, 26px); height: clamp(15px, 2.2vh, 26px); }
+  }
+  /* ===== 极矮视口兜底（≤480px 高）：再收紧一档，保证一屏不堆叠 ===== */
+  @media (max-height: 480px) {
+    .wrap { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 44px); }
+    .modules { gap: 3px; padding: 0; }
+    .module-gold, .module-blue, .module-violet { min-height: 54px; }
+    .module { padding-top: 5px; padding-bottom: 5px; }
+    .avatar { width: 34px; height: 34px; }
+    .m-sub { font-size: 14px; }
+    .m-desc, .m-prog { font-size: 9px; }
+    .tag { font-size: 12px; padding: 3px 8px; }
+    .stats { margin-top: 3px; }
+    .stat { padding: 4px 5px; }
+    .stat-ic { width: 22px; height: 22px; }
+    .stat-v { font-size: 12px; }
+    .stat-l { font-size: 9px; }
+    .badge { width: 30px; height: 30px; }
+    .badge-inner { width: 17px; height: 17px; }
+    .icon-btn { height: 28px; font-size: 10px; }
+    .tab { padding: 4px 0; }
+  }
+  /* ===== 启动加载页（方案A · 金辉集结） ===== */
+  .sp-splash {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 60% at 50% 108%, rgba(110,231,245,.38), transparent 62%),
+      radial-gradient(90% 50% at 50% -10%, rgba(120,196,255,.22), transparent 60%),
+      linear-gradient(180deg, #0a1420 0%, #12263a 55%, #1b3a52 100%);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .sp-splash::before {
+    content: ""; position: absolute; width: 560px; height: 560px; left: 50%; bottom: -300px; transform: translateX(-50%);
+    border-radius: 50%; background: radial-gradient(circle, rgba(110,231,245,.3), transparent 65%);
+    animation: spGlow 3.2s ease-in-out infinite;
+  }
+  .sp-splash::after {
+    content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: 60px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(143,208,255,.22), transparent 68%);
+    animation: spGlow 4.6s ease-in-out infinite reverse;
+  }
+  @keyframes spGlow { 0%,100% { opacity: .55; transform: translateX(-50%) scale(1); } 50% { opacity: 1; transform: translateX(-50%) scale(1.12); } }
+  .sp-splash.sp-hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .sp-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .sp-grain span {
+    position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%;
+    background: radial-gradient(circle, #6ee7f5, rgba(110,231,245,0));
+    animation: spRise linear infinite;
+  }
+  @keyframes spRise {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    12% { opacity: .9; }
+    100% { transform: translateY(-105vh) translateX(var(--dx, 0px)); opacity: 0; }
+  }
+  .sp-mid { position: relative; z-index: 5; display: flex; flex-direction: column; align-items: center; }
+  .sp-emblem { position: relative; width: 210px; height: 210px; display: flex; align-items: center; justify-content: center; animation: spFloat 4.5s ease-in-out infinite; }
+  @keyframes spFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  .sp-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(110,231,245,.55); animation: spSpin 18s linear infinite; }
+  .sp-ring2 { position: absolute; inset: 11px; border-radius: 50%; border: 1.5px solid rgba(110,231,245,.35); box-shadow: 0 0 24px rgba(110,231,245,.35), inset 0 0 18px rgba(110,231,245,.18); }
+  @keyframes spSpin { to { transform: rotate(360deg); } }
+  .sp-emblem img { width: 164px; height: 164px; border-radius: 50%; object-fit: cover; border: 4px solid #6ee7f5; box-shadow: 0 0 34px rgba(110,231,245,.55), 0 8px 24px rgba(0,0,0,.45); }
+  .sp-title { margin-top: 26px; font-size: 36px; font-weight: 900; letter-spacing: 6px; color: #cffafe; background: linear-gradient(180deg, #e0fbff 0%, #6ee7f5 45%, #a78bfa 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 0 rgba(12,42,68,.5)); }
+  .sp-sub { margin-top: 10px; font-size: 15px; font-weight: 700; letter-spacing: 3px; color: rgba(255,255,255,.82); }
+  .sp-tip { margin-top: 16px; font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #6ee7f5; }
+  .sp-tip .sp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: #6ee7f5; animation: spBlink .7s ease-in-out infinite; }
+  @keyframes spBlink { 0%,100% { opacity: .3; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.2); } }
+  .sp-bar-wrap { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  .sp-bar { position: relative; width: 272px; height: 12px; border-radius: 999px; background: rgba(8,18,28,.78); border: 1.5px solid rgba(110,231,245,.4); overflow: hidden; }
+  .sp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #6ee7f5 70%, #e0fbff); box-shadow: 0 0 12px rgba(110,231,245,.8); transition: width .25s linear; }
+  .sp-num { min-width: 52px; text-align: right; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: #cffafe; }
+  .sp-mb { margin-top: 8px; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: rgba(110,231,245,.72); font-variant-numeric: tabular-nums; }
+  .sp-start {
+    display: none; position: relative; z-index: 5; margin-top: 22px;
+    min-width: 168px; height: 52px; padding: 0 34px;
+    border: none; border-radius: 999px; cursor: pointer;
+    font-family: inherit; font-size: 20px; font-weight: 900; letter-spacing: 6px; text-indent: 6px; color: #3a2500;
+    background: linear-gradient(180deg, #cffafe 0%, #6ee7f5 50%, #38bdf8 100%);
+    box-shadow: 0 0 26px rgba(110,231,245,.55), 0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
+    animation: spPulse 1.6s ease-in-out infinite;
+  }
+  .sp-start:active { transform: scale(.96); }
+  @keyframes spPulse { 0%,100% { box-shadow: 0 0 22px rgba(110,231,245,.5), 0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6); } 50% { box-shadow: 0 0 40px rgba(110,231,245,.85), 0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6); } }
+  .sp-foot { position: relative; z-index: 5; margin-top: 26px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: rgba(255,255,255,.5); }
+  @media (min-width: 768px) {
+    .sp-emblem { width: 250px; height: 250px; }
+    .sp-emblem img { width: 194px; height: 194px; }
+    .sp-title { font-size: 44px; }
+    .sp-bar { width: 320px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-splash *, .sp-splash::before, .sp-splash::after { animation: none !important; }
+  }
+
+  /* ===== 创建账号弹窗（点击挑战且无账号时弹出，创建后才能玩） ===== */
+  .f-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999;
+    background: rgba(5,12,25,.8); display: flex; align-items: center; justify-content: center; }
+  .f-mask.hide { display: none; }
+  .f-dialog { width: 86%; max-width: 360px; box-sizing: border-box;
+    background: linear-gradient(160deg,#f0f8ff,#fdf3dc); border-radius: 22px;
+    padding: 24px 18px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.5); color: #15304a;
+    animation: fIn .3s ease; }
+  @keyframes fIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .f-dialog h3 { font-size: 21px; font-weight: 900; text-align: center; letter-spacing: 3px; margin: 0; }
+  .f-sub { margin-top: 5px; font-size: 13px; font-weight: 700; color: rgba(74,50,8,.7); text-align: center; }
+  .f-gen-row { display: flex; gap: 10px; margin-top: 15px; }
+  .f-gen-chip { flex: 1; text-align: center; padding: 10px 0; border-radius: 12px;
+    border: 2px solid rgba(74,50,8,.25); font-size: 15px; font-weight: 900; color: #15304a; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease; }
+  .f-gen-chip.sel { background: linear-gradient(180deg,#6ee7f5,#f0b13d); border-color: #e6a12c;
+    color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .f-dialog input { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 11px 14px;
+    border-radius: 12px; border: 2px solid #e3c98e; background: #fff; font-size: 16px;
+    font-weight: 800; color: #15304a; outline: none; }
+  .f-dialog input:focus { border-color: #22a8c4; }
+  .f-av-t { margin-top: 14px; font-size: 13px; font-weight: 800; color: rgba(74,50,8,.75); }
+  .f-av-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 9px; }
+  .f-av-item { aspect-ratio: 1; border-radius: 13px; border: 2.5px solid transparent;
+    overflow: hidden; cursor: pointer; }
+  .f-av-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .f-av-item.sel { border-color: #22a8c4; box-shadow: 0 0 0 2px rgba(237,164,28,.35); }
+  .f-dlg-ok { margin-top: 17px; padding: 13px 0; border-radius: 14px; text-align: center;
+    background: linear-gradient(180deg,#6ee7f5,#22a8c4); color: #fff; font-size: 17px;
+    font-weight: 900; letter-spacing: 8px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(237,164,28,.4); transition: transform .1s ease; }
+  .f-dlg-ok:active { transform: scale(.97); }
+
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#080c20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script src="audio-index.js"></script>
+  <script src="hz-audio.js"></script>
+  <link rel="stylesheet" href="cosmic-theme.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+    /* 硬兜底：最长 3 秒后淡出，避免常驻 */
+    setTimeout(done, 3000);
+    /* 返回/前进（bfcache 恢复）时强制清理，避免菊花卡住 */
+    window.addEventListener('pageshow', function () { setTimeout(done, 150); });
+    /* 点击同站导航链接：点击瞬间显示菊花；若未发生导航，800ms 后自动淡出 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      if (a.target && a.target !== '_self' && a.target !== '_top') return;
+      if (a.hasAttribute('download')) return;
+      var u = null;
+      try { u = new URL(href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      show();
+      setTimeout(done, 400);
+    }, true);
+  })();
+</script>
+  <!-- 启动加载页（方案A · 金辉集结） -->
+  <div class="sp-splash" id="spSplash">
+    <div class="sp-grain" id="spGrain"></div>
+    <div class="sp-mid">
+      <div class="sp-emblem">
+        <div class="sp-ring"></div>
+        <div class="sp-ring2"></div>
+        <img src="cosmos/cards/65.webp" alt="银河系" fetchpriority="high">
+      </div>
+      <div class="sp-title">星辰识字</div>
+      <div class="sp-sub">12 大类天体 · 正在集结</div>
+      <div class="sp-tip" id="spTip">正在下载字库与天体图鉴…</div>
+      <div class="sp-bar-wrap">
+        <div class="sp-bar"><div class="sp-fill" id="spFill"></div></div>
+        <span class="sp-num" id="spNum">0%</span>
+      </div>
+      <div class="sp-mb" id="spMb">核心资源约 5.6 MB · 缩略图另约 92.0 MB、单字朗读另约 17.2 MB（词组与天体名按需缓存）</div>
+      <button class="sp-start" id="spStart" type="button">开 启</button>
+    </div>
+  </div>
+
+  <div class="screen">
+    <img class="bg" src="assets/bg-battlefield.jpg" alt="">
+    <div class="shade-top"></div>
+    <div class="shade-bottom"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+
+    <div class="wrap">
+      <!-- 顶部：品牌 + 音乐开关 -->
+      <header class="topbar home-actions">
+        <div class="brand">
+          <div class="badge"><div class="badge-inner"></div></div>
+          <div class="brand-text">
+            <h1 class="title">星辰识字</h1>
+            <div class="subtitle">幼小衔接 · 小学进阶 <em>星际识字之旅</em></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 三块：等级 / 勋章 / 卡片 -->
+      <section class="stats">
+        <a href="medal.html" class="stat" title="查看我的勋章">
+          <div class="stat-ic medal">
+            <img id="medalIcon" src="./medals/m00.webp" alt="勋章">
+          </div>
+          <div class="stat-v" id="medalNum">0</div>
+          <div class="stat-l">勋章</div>
+        </a>
+
+        <a href="card.html" class="stat" id="cardBox" title="查看我的天体图鉴">
+          <div class="stat-ic blue">
+            <img id="cardIcon" src="cosmos/cards/thumbs/66.webp" alt="天体">
+          </div>
+          <div class="stat-v"><span id="cardCnt">0</span><i class="of" id="cardTotal">/2037</i></div>
+          <div class="stat-l">卡片</div>
+        </a>
+
+        <a href="graduate.html" class="stat" title="恭喜毕业">
+          <div class="stat-ic gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <path d="M12 3 2 8l10 5 10-5-10-5z"/>
+              <path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/>
+              <path d="M22 8v6"/>
+            </svg>
+          </div>
+          <div class="stat-v">毕业</div>
+          <div class="stat-l">证书</div>
+        </a>
+      </section>
+
+      <!-- 双入口闯关（启蒙 / 小学）+ 共享听音检验 -->
+      <main class="modules">
+        <a href="level-map.html?track=qimeng" class="module module-gold" onclick="return checkPlay(this)">
+          <img class="avatar" src="cosmos/cards/thumbs/58.webp" alt="猎户座大星云">
+          <div class="module-text">
+            <div class="m-sub">启蒙闯关</div>
+            <div class="m-desc">3–6岁 · 40关 · 6字/页</div>
+            <div class="m-bar"><div class="m-bar-fill" id="mBarFill"></div></div>
+            <div class="m-prog" id="mProg">已认 0 / 1200 字</div>
+          </div>
+          <div class="m-tags">
+            <span class="tag" id="mStart">开始闯关</span>
+          </div>
+        </a>
+
+        <a href="level-map.html?track=xiaoxue" class="module module-blue" onclick="return checkPlay(this)">
+          <img class="avatar" src="cosmos/cards/thumbs/66.webp" alt="仙女座星系">
+          <div class="module-text">
+            <div class="m-sub">小学闯关</div>
+            <div class="m-desc">1–4年级 · 27关 · 8字/页</div>
+            <div class="m-bar"><div class="m-bar-fill" id="xBarFill"></div></div>
+            <div class="m-prog" id="xProg">已认 0 / 1336 字</div>
+          </div>
+          <div class="m-tags">
+            <span class="tag" id="xStart">开始闯关</span>
+          </div>
+        </a>
+
+        <a href="quiz.html" class="module module-violet" onclick="return checkPlay(this)">
+          <img class="avatar" src="cosmos/cards/extra/thumbs/E01.webp" alt="木卫一">
+          <div class="module-text">
+            <div class="m-sub">听音检验</div>
+            <div class="m-desc">两路解锁字共享 · 8题1卡</div>
+            <div class="m-bar"><div class="m-bar-fill" id="qBarFill"></div></div>
+            <div class="m-prog" id="qProg">可测 0 字 · 待复考 0 字</div>
+          </div>
+          <div class="m-tags">
+            <span class="tag" id="qStart">去检验</span>
+          </div>
+        </a>
+      </main>
+
+      <!-- 底部 -->
+      <footer class="foot">
+        免费试用 <span class="dot">·</span> 家长可陪同测评 <span class="dot">·</span> <a href="https://astro-blog-eqt.pages.dev/" target="_blank" rel="noopener" style="color:inherit">天体数据 · 星野笔记 ↗</a>
+      </footer>
+    </div>
+
+    <!-- 底部 Tab 栏：首页 / 我的 -->
+    <nav class="tabbar">
+      <div class="tab active" onclick="location.href='index.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V21h5v-6h4v6h5V9.5"/>
+        </svg>
+        <span>首页</span>
+      </div>
+      <div class="tab" onclick="location.href='profile.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="8.2" r="3.6"/>
+          <path d="M4.6 19.8c1.6-3.3 4.2-4.9 7.4-4.9s5.8 1.6 7.4 4.9"/>
+        </svg>
+        <span>我的</span>
+      </div>
+    </nav>
+
+    <!-- 轻提示 -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- 创建账号弹窗：无账号时点挑战弹出，创建后才能玩 -->
+  <div class="f-mask hide" id="fMask">
+    <div class="f-dialog">
+      <h3>创建账号</h3>
+      <div class="f-sub">先创建账号，再开始挑战吧</div>
+      <div class="f-gen-row">
+        <div class="f-gen-chip boy sel" data-g="boy" onclick="fPickGender('boy')">男孩</div>
+        <div class="f-gen-chip girl" data-g="girl" onclick="fPickGender('girl')">女孩</div>
+      </div>
+      <input id="fName" maxlength="8" placeholder="输入昵称，例如：大宝" onkeydown="if(event.key==='Enter')fConfirm()">
+      <div class="f-av-t">选择头像</div>
+      <div class="f-av-grid" id="fAvGrid"></div>
+      <div class="f-dlg-ok" onclick="fConfirm()">创 建</div>
+    </div>
+  </div>
+  <script src="word-bank.js"></script>
+  <script src="game-rules.js"></script>
+  <script src="medal-data.js"></script>
+    <script src="atlas-data.js"></script>
+  <script src="atlas-engine.js"></script>
+  <script>
+    var toastEl = document.getElementById('toast');
+    var toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1600);
+    }
+    // 首页两条独立赛道进度（启蒙 / 小学，各自按字集统计）
+    function renderTrack(track, prefix) {
+      var s = window.GAME && GAME.trackStats ? GAME.trackStats(track) : { ok: 0, total: 0 };
+      var fill = document.getElementById(prefix + 'BarFill');
+      if (fill) fill.style.width = Math.min(100, s.total ? s.ok / s.total * 100 : 0) + '%';
+      var pr = document.getElementById(prefix + 'Prog');
+      if (pr) pr.textContent = '已认 ' + s.ok + ' / ' + s.total + ' 字';
+      var st = document.getElementById(prefix + 'Start');
+      if (st) st.textContent = s.touched > 0 ? '继续闯关' : '开始闯关';
+    }
+    // 首页显示当前账号的勋章数（勋章图标 = 当前最高等级勋章图）
+    function renderLvl() {
+      renderTrack('qimeng', 'm');
+      renderTrack('xiaoxue', 'x');
+      var st = window.GAME ? GAME.stats() : { medal: 0, ok: 0 };
+      document.getElementById('medalNum').textContent = st.medal;
+      var got = (window.MEDAL_GOT && st.ok != null) ? MEDAL_GOT(st.ok) : [];
+      var icon = document.getElementById('medalIcon');
+      if (got.length) {
+        icon.src = got[got.length - 1][2];   // 最高等级已获得勋章
+        icon.style.filter = 'none';
+        icon.style.opacity = '1';
+      } else {
+        icon.src = (window.MEDALS && MEDALS.length) ? MEDALS[0][2] : '';
+        icon.style.filter = 'grayscale(1) brightness(.75)';   // 未获得：置灰展示 NO.0
+        icon.style.opacity = '.55';
+      }
+    }
+    renderLvl();
+    // 首页卡片块：双模式共用同一本 12 大类天体图鉴（四档随机掉落）
+    var CARD_TOTAL = (window.ATLAS && ATLAS.cards.length) || 1200;
+    var CARD_BY_ID = {};
+    ((window.ATLAS && ATLAS.cards) || []).forEach(function (c) { CARD_BY_ID[c.id] = c; });
+    function renderCards() {
+      var u = localStorage.getItem('hz_current') || '小朋友1';
+      var got = ATLAS_ENGINE.getGot(u).filter(function (id) { return !!CARD_BY_ID[id]; });
+      var n = got.length;
+      document.getElementById('cardCnt').textContent = n;
+      var ct = document.getElementById('cardTotal');
+      if (ct) ct.textContent = '/' + CARD_TOTAL;
+      var box = document.getElementById('cardBox');
+      if (box) box.title = n >= CARD_TOTAL
+        ? '已集齐全部 ' + CARD_TOTAL + ' 张！'
+        : '我的天体图鉴 · 已收集 ' + n + ' / ' + CARD_TOTAL + ' 张';
+      var icon = document.getElementById('cardIcon');
+      if (icon) {
+        var last = got.length ? CARD_BY_ID[got[got.length - 1]] : null;
+        icon.src = last ? last.thumb : 'assets/mystery-card.svg';
+      }
+    }
+    renderCards();
+    // 听音检验卡：可测字数（已学去重）、待复考数（错字本）、共用图鉴收集数
+    function renderQuiz() {
+      var u = localStorage.getItem('hz_current') || '小朋友1';
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem('hz_progress_' + u) || '[]'); } catch (e) {}
+      var map = {};
+      for (var i = 0; i < arr.length; i++) {
+        var it = arr[i];
+        if (it && it.c && (it.mark === 'ok' || it.mark === 'no')) map[it.c] = it.mark;
+      }
+      var learned = 0, wrong = 0;
+      for (var k in map) { learned++; if (map[k] === 'no') wrong++; }
+      var ec = ATLAS_ENGINE.getGot(u).filter(function (id) { return !!CARD_BY_ID[id]; }).length;
+      document.getElementById('qProg').textContent =
+        '可测 ' + learned + ' 字 · 待复考 ' + wrong + ' 字 · 天体卡 ' + ec + '/' + CARD_TOTAL;
+      document.getElementById('qBarFill').style.width =
+        (learned ? Math.min(100, Math.round((learned - wrong) / learned * 100)) : 0) + '%';
+      document.getElementById('qStart').textContent = learned ? '去检验' : '先闯关';
+    }
+    renderQuiz();
+    window.addEventListener('pageshow', function(){ renderLvl(); renderCards(); renderQuiz(); });
+    // ===== 创建账号弹窗：点挑战且无账号时弹出，创建后才能玩 =====
+    var F_LIST = [
+      { id: 'ultraman_gold', src: 'avatars/ultraman_gold.webp', g: 'boy' },
+      { id: 'warrior_gold',  src: 'avatars/warrior_gold.webp',  g: 'boy' },
+      { id: 'warrior_fire',  src: 'avatars/warrior_fire.webp',  g: 'boy' },
+      { id: 'warrior_wind',  src: 'avatars/warrior_wind.webp',  g: 'boy' },
+      { id: 'girl_moon',     src: 'avatars/girl_moon.webp',     g: 'girl' },
+      { id: 'girl_sakura',   src: 'avatars/girl_sakura.webp',   g: 'girl' },
+      { id: 'girl_star',     src: 'avatars/girl_star.webp',     g: 'girl' }
+    ];
+    var fGender = 'boy', fAvatar = 'warrior_gold';
+    function fRenderAv() {
+      var box = document.getElementById('fAvGrid');
+      if (!box) return;
+      box.innerHTML = '';
+      for (var i = 0; i < F_LIST.length; i++) {
+        var it = F_LIST[i];
+        var d = document.createElement('div');
+        d.className = 'f-av-item' + (it.id === fAvatar ? ' sel' : '');
+        d.innerHTML = '<img src="' + it.src + '" alt="头像">';
+        (function(id){ d.onclick = function(){ fAvatar = id; fRenderAv(); }; })(it.id);
+        box.appendChild(d);
+      }
+    }
+    function fPickGender(g) {
+      fGender = g;
+      var chips = document.querySelectorAll('#fMask .f-gen-chip');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('sel', chips[i].getAttribute('data-g') === g);
+      var ok2 = false;
+      for (var i = 0; i < F_LIST.length; i++) if (F_LIST[i].id === fAvatar && F_LIST[i].g === g) { ok2 = true; break; }
+      if (!ok2) fAvatar = g === 'girl' ? 'girl_sakura' : 'warrior_gold';
+      fRenderAv();
+    }
+    function fConfirm() {
+      var name = document.getElementById('fName').value.trim();
+      if (!name) { showToast('请先输入昵称'); return; }
+      var u = [];
+      try { u = JSON.parse(localStorage.getItem('hz_users') || 'null'); } catch (e) {}
+      if (!Array.isArray(u)) u = [];
+      for (var i = 0; i < u.length; i++) if (u[i].name === name) { showToast('该昵称已存在，换一个吧'); return; }
+      u.push({ name: name, avatar: fAvatar, gender: fGender });
+      try { localStorage.setItem('hz_users', JSON.stringify(u)); } catch (e) {}
+      try { localStorage.setItem('hz_current', name); } catch (e) {}
+      var m = document.getElementById('fMask');
+      if (m) m.classList.add('hide');
+      showToast('欢迎 ' + name + ' 加入星辰识字！');
+      renderLvl(); renderCards();
+    }
+    function showFirstDlg() {
+      var m = document.getElementById('fMask');
+      if (!m) return;
+      fGender = 'boy'; fAvatar = 'warrior_gold';
+      document.getElementById('fName').value = '';
+      fPickGender('boy');
+      m.classList.remove('hide');
+    }
+    // 挑战入口拦截：无账号时弹创建，创建后才能玩
+    function checkPlay(a) {
+      var u = [];
+      try { u = JSON.parse(localStorage.getItem('hz_users') || 'null'); } catch (e) {}
+      if (Array.isArray(u) && u.length) return true;
+      showFirstDlg();
+      return false;
+    }
+  </script>
+  <script>
+    // ===== 启动加载页：真实下载进度（SW 上报）+ 兜底 =====
+    (function () {
+      var sp = document.getElementById('spSplash');
+      if (!sp) return;
+      // 已看过启动页（非首次访问）：直接跳过，秒进主界面；?splash=1（清理缓存后）强制显示启动页
+      var SEEN = false;
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      var FORCE = /(?:^|[?&])splash=1(?:&|$)/.test(location.search);
+      if (SEEN && !FORCE) { sp.style.display = 'none'; return; }
+      var fill = document.getElementById('spFill');
+      var num = document.getElementById('spNum');
+      var tip = document.getElementById('spTip');
+      var grain = document.getElementById('spGrain');
+      var mb = document.getElementById('spMb');
+      var startBtn = document.getElementById('spStart');
+      var p = 0, target = 0, done = false, usingReal = false;
+      var t0 = Date.now();
+      function setP(v) {
+        p = Math.max(p, Math.min(100, v));
+        fill.style.width = p + '%';
+        num.textContent = Math.round(p) + '%';
+        if (p < 40) tip.textContent = '正在下载字库与天体图鉴…';
+        else if (p < 85) tip.textContent = '正在点亮 12 大类天体图鉴…';
+        else tip.textContent = '正在同步最后一批资源…';
+      }
+      function finish() {
+        if (done) return; done = true;
+        clearInterval(ticker);
+        setP(100);
+        tip.innerHTML = '<span class="sp-dot"></span> 正在打开首页…';
+        if (startBtn) startBtn.style.display = 'none';
+        try { localStorage.setItem('hz_splash_seen', '1'); } catch (e) {}
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}  // 去掉 ?splash=1，避免后续刷新再强制启动页
+        // 通知 SW 启动页已关闭，此时才开始后台预热缩略图，避免抢占首屏
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          try { navigator.serviceWorker.controller.postMessage({ type: 'hz-start-bg' }); } catch (e) {}
+        }
+        sp.classList.add('sp-hide');
+        setTimeout(function () { sp.style.display = 'none'; }, 260);
+      }
+      // 下载完成后立即收尾：100% 不停留、不等按钮，且给出「正在打开首页…」反馈
+      function enterNow() {
+        if (done) return;
+        finish();
+      }
+      if (startBtn) startBtn.addEventListener('click', enterNow);
+      // 金色粒子
+      for (var i = 0; i < 14; i++) {
+        var s = document.createElement('span');
+        s.style.left = (4 + Math.random() * 92) + '%';
+        s.style.width = s.style.height = (3 + Math.random() * 5) + 'px';
+        s.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+        s.style.animationDuration = (5 + Math.random() * 5) + 's';
+        s.style.animationDelay = (Math.random() * 6) + 's';
+        grain.appendChild(s);
+      }
+      // 匀速推进：真实进度只决定「上限」，显示条每 40ms 最多前进 0.72%（约 18%/秒），
+      // 杜绝批量下载完成瞬间从 0% 飞到 100%；下载真正完成后立即进入，不在 100% 卡住
+      var ticker = setInterval(function () {
+        if (done) return;
+        var drift = Math.min(95, 3 + (Date.now() - t0) / 120);
+        target = Math.min(96, Math.max(target, drift));
+        var step = Math.max(0.06, Math.min(0.72, target - p));
+        setP(p + step);
+      }, 40);
+      // 真实进度：SW 缓存每个文件后上报
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', function (e) {
+          var d = e.data;
+          if (!d || d.type !== 'hz-progress') return;
+          usingReal = true;
+          target = Math.max(target, 100 * d.done / d.total);
+          if (mb && d.totalBytes > 0) {
+            var dn = (d.doneBytes || 0) / 1048576, tt = d.totalBytes / 1048576;
+            var tb = (d.thumbBytes || 29187360) / 1048576;
+            var ab = (d.ttsBytes || 52428800) / 1048576;
+            mb.textContent = '已下载 ' + dn.toFixed(1) + ' / ' + tt.toFixed(1) + ' MB · 缩略图另约 ' + tb.toFixed(1) + ' MB · 朗读另约 ' + ab.toFixed(1) + ' MB';
+          }
+          if (d.done >= d.total) enterNow();
+        });
+        // SW 就绪且核心缓存已存在：放行；安装中则等真实上报
+        navigator.serviceWorker.ready.then(function () {
+          setTimeout(function () {
+            if (done) return;
+            try {
+              caches.keys().then(function (keys) {
+                var offline = keys.filter(function (k) { return k.indexOf('hz-offline-') === 0; });
+                return Promise.all(offline.map(function (k) {
+                  return caches.open(k).then(function (c) { return c.match('./index.html'); });
+                }));
+              }).then(function (hits) {
+                if (!done && hits.some(function (hit) { return !!hit; })) enterNow();
+              });
+            } catch (e) {}
+          }, 200);
+        }).catch(function () {});
+      }
+      // 硬兜底：18 秒后若始终无真实下载（无 SW 环境），立即放行
+      setTimeout(function () {
+        if (!done && !usingReal) enterNow();
+      }, 18000);
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function() {});
+    }
+  </script>
+</body>
+</html>

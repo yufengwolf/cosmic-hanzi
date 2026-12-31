@@ -1,0 +1,185 @@
+/* 星辰识字 · 深空配色主题层（覆盖原模板金色/蓝色按钮与卡片） */
+:root {
+  --cs-cyan: #6ee7f5;
+  --cs-teal: #22a8c4;
+  --cs-violet: #a78bfa;
+  --cs-blue: #60a5fa;
+  --cs-ink: #061f2e;
+  --cs-border: rgba(126, 226, 255, .5);
+}
+
+body { background: #060b1e; }
+.shade-top, .shade-bottom { background: linear-gradient(180deg, rgba(5, 10, 28, .8), rgba(5, 10, 28, 0)); }
+.shade-bottom { background: linear-gradient(0deg, rgba(5, 10, 28, .65), rgba(5, 10, 28, 0)); }
+.glow { background: radial-gradient(circle, rgba(110, 231, 245, .62) 0%, rgba(110, 231, 245, 0) 70%); }
+
+/* 首页：两级挑战改成「星海青」与「星云紫」 */
+.module-gold {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(180, 255, 255, .35) 0%, rgba(110, 231, 245, .06) 32%, transparent 48%),
+    linear-gradient(135deg, #0d6d7a 0%, #124b7a 55%, #1b3670 100%) !important;
+  border: 2px solid #7ff0e4 !important;
+  box-shadow: 0 0 0 3px rgba(43, 196, 214, .3), 0 14px 30px rgba(0, 0, 0, .42), inset 0 -8px 16px rgba(3, 40, 60, .45) !important;
+}
+.module-blue {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(235, 215, 255, .35) 0%, rgba(167, 139, 250, .06) 32%, transparent 48%),
+    linear-gradient(135deg, #5b3fa8 0%, #3d2b8f 55%, #222066 100%) !important;
+  border: 2px solid #c4b5fd !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .3), 0 14px 30px rgba(0, 0, 0, .42), inset 0 -8px 16px rgba(24, 14, 64, .45) !important;
+}
+.module .tag {
+  color: #d8fffa !important;
+  background: linear-gradient(180deg, rgba(8, 44, 58, .92), rgba(5, 26, 40, .95)) !important;
+  border: 2px solid #5eead4 !important;
+  box-shadow: 0 0 0 2px rgba(6, 58, 72, .6), 0 0 16px rgba(94, 234, 212, .45), 0 4px 10px rgba(0, 0, 0, .35) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .5) !important;
+}
+.module-blue .tag {
+  color: #efe6ff !important;
+  background: linear-gradient(180deg, rgba(48, 26, 98, .92), rgba(26, 16, 64, .95)) !important;
+  border-color: #c4b5fd !important;
+  box-shadow: 0 0 0 2px rgba(40, 20, 90, .6), 0 0 16px rgba(167, 139, 250, .45), 0 4px 10px rgba(0, 0, 0, .35) !important;
+}
+.avatar { border-color: #b8f5ff !important; box-shadow: 0 0 0 3px rgba(34, 168, 196, .5), 0 8px 18px rgba(0, 0, 0, .35) !important; }
+.avatar-blue { border-color: #ddd6fe !important; box-shadow: 0 0 0 3px rgba(139, 92, 246, .5), 0 8px 18px rgba(0, 0, 0, .35) !important; }
+
+.tab.active {
+  color: #04222c !important;
+  background: linear-gradient(180deg, #7ff0e4, #2bc4d6) !important;
+  border-color: #c8fffa !important;
+  box-shadow: 0 4px 0 #0d6f82, 0 8px 18px rgba(43, 196, 214, .38) !important;
+}
+.badge {
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, .2) 18%, transparent 42%),
+    linear-gradient(135deg, #6ee7f5 0%, #4f7cff 55%, #7c4dff 100%) !important;
+  border: 2px solid #c8f9ff !important;
+  box-shadow: 0 0 0 3px rgba(79, 124, 255, .38), 0 10px 24px rgba(0, 0, 0, .35) !important;
+}
+.badge-inner { background: linear-gradient(135deg, #ffffff, #a78bfa) !important; box-shadow: 0 0 14px rgba(167, 139, 250, .9) !important; }
+.title { text-shadow: 0 2px 0 #16285e, 0 4px 12px rgba(0, 0, 0, .55), 0 0 26px rgba(110, 231, 245, .5) !important; }
+.subtitle { color: #cfefff !important; }
+.subtitle em { color: #7ff0e4 !important; }
+.icon-btn { background: rgba(16, 28, 62, .86) !important; color: #dff5ff !important; border-color: rgba(126, 214, 255, .45) !important; }
+.icon-btn svg { stroke: #7ff0e4 !important; }
+.stat { background: linear-gradient(180deg, rgba(18, 30, 68, .85), rgba(10, 18, 44, .88)) !important; border-color: rgba(126, 214, 255, .38) !important; }
+.stat-v { color: #7ff0e4 !important; }
+.stat-l { color: #cfe8ff !important; }
+.stat-ic.gold { background: radial-gradient(circle at 35% 30%, #d8fffa, #5eead4 45%, #139aa8) !important; box-shadow: 0 0 12px rgba(94, 234, 212, .65) !important; }
+.stat-ic.gold svg { stroke: #063b45 !important; }
+.stat-ic.medal { background: rgba(110, 231, 245, .12) !important; border-color: rgba(110, 231, 245, .5) !important; }
+.foot .dot { color: #6ee7f5 !important; }
+.sp-splash {
+  background:
+    radial-gradient(120% 60% at 50% 108%, rgba(110, 231, 245, .3), transparent 62%),
+    radial-gradient(90% 50% at 50% -10%, rgba(167, 139, 250, .26), transparent 60%),
+    linear-gradient(180deg, #050a1c 0%, #0f1c46 55%, #1b245c 100%) !important;
+}
+.sp-splash::before { background: radial-gradient(circle, rgba(110, 231, 245, .28), transparent 65%) !important; }
+.sp-splash::after { background: radial-gradient(circle, rgba(167, 139, 250, .25), transparent 68%) !important; }
+
+/* 关卡地图：每关独立色相（由 JS 注入 --lv） */
+.stage-btn { --lv: 190; }
+.sb-done {
+  background:
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, .32), transparent 48%),
+    linear-gradient(145deg, hsl(var(--lv) 72% 46%), hsl(calc(var(--lv) + 24) 66% 32%)) !important;
+  border: 2px solid hsl(var(--lv) 90% 76%) !important;
+  box-shadow: 0 0 0 2px hsla(var(--lv) 85% 55% / .28), 0 8px 18px rgba(0, 0, 0, .38), inset 0 -4px 10px rgba(0, 0, 0, .28) !important;
+  color: #f2fbff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .45) !important;
+}
+.sb-done .w { color: rgba(235, 252, 255, .9) !important; }
+.sb-done::after { color: #a7f3d0 !important; }
+.sb-current {
+  background:
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, .3), transparent 48%),
+    linear-gradient(145deg, hsl(var(--lv) 82% 58%), hsl(calc(var(--lv) + 30) 72% 38%)) !important;
+  border: 2px solid #f0e7ff !important;
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, .45), 0 0 22px hsla(var(--lv) 90% 65% / .7), 0 8px 16px rgba(0, 0, 0, .38) !important;
+  color: #fff !important;
+}
+.sb-current .w { color: #f0f9ff !important; }
+.sb-lock {
+  background: linear-gradient(145deg, hsla(var(--lv) 42% 30% / .82), hsla(calc(var(--lv) + 25) 45% 17% / .92)) !important;
+  border: 2px solid hsla(var(--lv) 70% 68% / .35) !important;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .3), inset 0 -4px 8px rgba(0, 0, 0, .25) !important;
+  color: #cbd8f5 !important;
+  text-shadow: none !important;
+}
+.sb-lock .w { color: hsla(var(--lv) 60% 82% / .75) !important; }
+.sb-lock::after { filter: grayscale(1) brightness(1.5) sepia(1) hue-rotate(150deg) saturate(3); }
+.stage-progress i { background: linear-gradient(90deg, #6ee7f5, #a78bfa) !important; box-shadow: 0 0 8px rgba(110, 231, 245, .7) !important; }
+.btn-start {
+  color: #04222c !important;
+  background: linear-gradient(180deg, #7ff0e4, #2bc4d6) !important;
+  border: 2px solid #c8fffa !important;
+  box-shadow: 0 0 0 3px rgba(43, 196, 214, .3), 0 10px 22px rgba(0, 0, 0, .4) !important;
+}
+.tm-box {
+  background: linear-gradient(180deg, rgba(22, 34, 74, .98), rgba(12, 20, 48, .98)) !important;
+  border: 2px solid #7ff0e4 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 30px rgba(94, 234, 212, .2) !important;
+}
+.tm-icon { background: linear-gradient(180deg, #5eead4, #22a8c4) !important; color: #04222c !important; box-shadow: 0 4px 0 #0d6f82 !important; }
+.tm-title { color: #cffafe !important; }
+.tm-text { color: #cbd5f5 !important; }
+
+/* 毕业证书：羊皮纸改成星海卷轴 */
+.graduate-page .stage,
+#stage {
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 24%, rgba(110, 231, 245, .2), transparent 70%),
+    linear-gradient(180deg, #142754 0%, #0e1a3c 55%, #16163e 100%) !important;
+  box-shadow: inset 0 0 46px rgba(5, 12, 36, .7), 0 0 0 1px rgba(126, 226, 255, .35) !important;
+}
+.scroll-title { color: #cffafe !important; }
+.scroll-title::after { background: linear-gradient(90deg, transparent, rgba(110, 231, 245, .75), transparent) !important; }
+.p-nm { color: #dff5ff !important; }
+.p-bd { color: rgba(205, 230, 255, .82) !important; }
+.p-bd b { color: #7ff0e4 !important; }
+.p-stamp { border-color: rgba(110, 231, 245, .8) !important; color: rgba(110, 231, 245, .9) !important; box-shadow: 0 0 12px rgba(110, 231, 245, .25) !important; }
+.podium { background: radial-gradient(circle at 35% 30%, rgba(110, 231, 245, .35), rgba(167, 139, 250, .16) 72%) !important; border-color: rgba(126, 226, 255, .7) !important; }
+@keyframes haloPulse { 0%, 100% { box-shadow: 0 0 20px rgba(110, 231, 245, .4); } 50% { box-shadow: 0 0 36px rgba(167, 139, 250, .7); } }
+.mg { background: radial-gradient(circle at 35% 30%, #e0fbff, #5eead4 62%, #0e7490) !important; border-color: #0e7490 !important; box-shadow: 0 4px 10px rgba(94, 234, 212, .4) !important; }
+.mq { border-color: rgba(126, 226, 255, .65) !important; }
+.m-title { color: #cffafe !important; }
+.lightbox img { border-color: rgba(126, 226, 255, .8) !important; }
+.lightbox .lb-name { color: #cffafe !important; }
+
+/* 认读检测页：星云玻璃字表卡 + 深空星格（与银河底图融为一体） */
+.sheet {
+  background:
+    radial-gradient(circle at 14% 6%, rgba(139, 92, 246, .24), transparent 46%),
+    radial-gradient(circle at 88% 88%, rgba(34, 211, 238, .18), transparent 48%),
+    linear-gradient(165deg, rgba(20, 32, 76, .84), rgba(8, 16, 44, .88)) !important;
+  border-color: rgba(110, 231, 245, .55) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(180,230,255,.12), inset 0 0 40px rgba(56,189,248,.08) !important;
+}
+.sheet-legend { color: rgba(207, 250, 254, .88) !important; }
+/* 仅作用于认读检测页字表卡，避免把错题本的深空字格刷成白底白字 */
+.sheet .cell {
+  background:
+    radial-gradient(circle at 24% 16%, rgba(125, 211, 252, .16), transparent 55%),
+    linear-gradient(160deg, rgba(34, 58, 116, .88), rgba(12, 24, 62, .92)) !important;
+  border-color: rgba(130, 210, 255, .42) !important;
+  color: #eaf8ff !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 12px rgba(56,189,248,.1) !important;
+}
+.sheet .cell .py { color: #9ee7f2 !important; }
+/* 认识/不认识态必须盖过 .cell 的 !important */
+.sheet .cell.ok {
+  background: linear-gradient(160deg, rgba(45, 212, 191, .82), rgba(13, 148, 136, .88)) !important;
+  border-color: #8ff9e8 !important; color: #fff !important;
+  transform: scale(1.09) !important; z-index: 3;
+  box-shadow: 0 0 0 2px rgba(94,234,212,.5), 0 0 22px 4px rgba(45,212,191,.5), inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+.sheet .cell.ok::after { color: #d8fff6 !important; }
+.sheet .cell.no {
+  background: linear-gradient(160deg, rgba(244, 114, 152, .78), rgba(159, 42, 99, .88)) !important;
+  border-color: #ffb3ce !important; color: #fff !important;
+}
+.sheet .cell.no::after { color: #ffe0ec !important; }
+.sheet .cell.current.mq-c::after { box-shadow: 0 0 10px 3px rgba(110, 231, 245, .9), 0 0 22px 7px rgba(255, 255, 255, .4) !important; }
+.pbar i { background: linear-gradient(90deg, #38bdf8, #a78bfa, #f0abfc) !important; box-shadow: 0 0 12px rgba(129,140,248,.7) !important; }

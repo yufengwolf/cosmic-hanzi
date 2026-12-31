@@ -1,0 +1,56 @@
+[
+  {
+    "name": "参宿六",
+    "hero": "blue_supergiant",
+    "heroName": "蓝超巨星",
+    "hint": "猎户座膝盖上的蓝超巨星参宿六",
+    "extra": false,
+    "big": "cosmos/cards/27.webp",
+    "thumb": "cosmos/cards/thumbs/27.webp"
+  },
+  {
+    "name": "十字架二",
+    "hero": "red_giant",
+    "heroName": "红巨星",
+    "hint": "南十字座顶端的明亮红巨星十字架二",
+    "extra": false,
+    "big": "cosmos/cards/35.webp",
+    "thumb": "cosmos/cards/thumbs/35.webp"
+  },
+  {
+    "name": "卷舌二",
+    "hero": "blue_supergiant",
+    "heroName": "蓝超巨星",
+    "hint": "英仙座炽热的蓝超巨星",
+    "extra": true,
+    "big": "cosmos/cards/extra/E25.webp",
+    "thumb": "cosmos/cards/extra/thumbs/E25.webp"
+  },
+  {
+    "name": "英仙座 ζ",
+    "hero": "blue_supergiant",
+    "heroName": "蓝超巨星",
+    "hint": "英仙座明亮的蓝白超巨星",
+    "extra": true,
+    "big": "cosmos/cards/extra/E26.webp",
+    "thumb": "cosmos/cards/extra/thumbs/E26.webp"
+  },
+  {
+    "name": "大犬座 ο²",
+    "hero": "blue_supergiant",
+    "heroName": "蓝超巨星",
+    "hint": "大犬座炽热蓝色超巨星",
+    "extra": true,
+    "big": "cosmos/cards/extra/E28.webp",
+    "thumb": "cosmos/cards/extra/thumbs/E28.webp"
+  },
+  {
+    "name": "辇道增七",
+    "hero": "red_giant",
+    "heroName": "红巨星",
+    "hint": "天鹅座双星里的橙红巨星",
+    "extra": true,
+    "big": "cosmos/cards/extra/E34.webp",
+    "thumb": "cosmos/cards/extra/thumbs/E34.webp"
+  }
+]

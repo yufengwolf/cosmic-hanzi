@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>恭喜毕业 · 星辰识字</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #070e26; color: #fff; overflow-x: hidden;
+    display: flex; flex-direction: column; align-items: center;
+    animation: hzPageIn .3s ease both;
+  }
+  .wrap { position: relative; z-index: 2; width: 100%; max-width: 640px; padding: 0 12px 40px; }
+  @keyframes hzPageIn { from { opacity: 0; } to { opacity: 1; } }
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 30%, rgba(110,231,245,.13), transparent 65%),
+      linear-gradient(180deg, #0a1230 0%, #070e26 60%, #0e1230 100%);
+  }
+  .shade-top { position: fixed; top: 0; left: 0; right: 0; height: 30%; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10,8,16,.85) 0%, rgba(10,8,16,.35) 60%, transparent 100%); }
+
+  .topbar { display: flex; align-items: center; gap: 12px; padding: calc(24px + env(safe-area-inset-top)) 2px 14px; position: sticky; top: 0; z-index: 40;
+    background: linear-gradient(180deg, rgba(16,10,22,.94) 0%, rgba(16,10,22,.85) 70%, transparent 100%); }
+  .back { width: 40px; height: 40px; flex: none; border-radius: 50%; background: rgba(30,20,40,.55); border: 1.5px solid rgba(110,231,245,.45);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease; }
+  .back:active { transform: scale(.9); }
+  .back::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg); border-left: 3px solid #cffafe; border-bottom: 3px solid #cffafe; margin-left: 4px; }
+  .top-title { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 19px; font-weight: 900; letter-spacing: 0; color: #cffafe; text-shadow: 0 2px 0 rgba(12,42,68,.6), 0 3px 10px rgba(0,0,0,.5); }
+
+  /* ===== 舞台 ===== */
+  .stage { position: relative; margin-top: 6px; overflow: hidden; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; padding: 22px 20px 18px; gap: 7px;
+    background:
+      radial-gradient(ellipse 90% 80% at 50% 28%, rgba(210,250,255,.6), transparent 72%),
+      linear-gradient(180deg, #142954 0%, #0f2047 55%, #161840 100%);
+    box-shadow: inset 0 0 46px rgba(5,14,38,.18); }
+  .stage::before, .stage::after { content: ""; position: absolute; top: 0; bottom: 0; width: 11px;
+    background: linear-gradient(90deg, #0a2740, #1b5d78 42%, #13465c 58%, #081e33); }
+  .stage::before { left: 0; }
+  .stage::after { right: 0; }
+  /* text-align:center —— ::after 分隔线是 150px 块级元素，会把本盒撑到 150px 宽；
+     不加这行文字会贴着盒子左边（不居中）。p-nm / p-bd 同理，去掉原先的 margin-left 补丁 */
+  .scroll-title { font-size: 22px; font-weight: 900; letter-spacing: 0; color: #8fa8cc;
+    margin-bottom: 2px; text-align: center; }
+  .scroll-title::after { content: ""; display: block; width: 150px; height: 2px; margin: 7px auto 0;
+    background: linear-gradient(90deg, transparent, rgba(110,231,245,.7), transparent); border-radius: 2px; }
+  /* ===== 勋章跑马灯（与卡片同形式） ===== */
+  .medal-sec { margin-top: 18px; }
+  .mg { flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, #cffafe, #f2b63d 62%, #b97a17);
+    border: 2px solid #8a5310; box-shadow: 0 4px 10px rgba(110,231,245,.5);
+    transition: transform .15s ease; }
+  .mg:active { transform: scale(.92); }
+  .mg img { width: 40px; height: 40px; border-radius: 50%; display: block; }
+  .mg.locked { filter: grayscale(1) brightness(.68); opacity: .8; box-shadow: none; }
+  .podium { width: 90px; height: 90px; margin: 4px 0 0;
+    display: flex; align-items: center; justify-content: center; flex: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,225,150,.5), rgba(167,139,250,.16) 72%);
+    border: 2px solid rgba(126,226,255,.9);
+    animation: podIn .9s cubic-bezier(.2,.9,.3,1.2) both, haloPulse 3.2s ease-in-out .9s infinite; }
+  @keyframes podIn { from { transform: translateY(36px) scale(.7); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+  @keyframes haloPulse { 0%,100% { box-shadow: 0 0 20px rgba(110,231,245,.45); } 50% { box-shadow: 0 0 36px rgba(167,139,250,.8); } }
+  .podium img { width: 56px; height: 56px; border-radius: 50%; border: 2.5px solid #e0fbff; object-fit: cover; display: block; }
+  .p-nm { font-size: 15px; font-weight: 900; letter-spacing: 1px; color: #dff5ff; text-align: center; }
+  .p-bd { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: rgba(185,215,245,.85); text-align: center; }
+  .p-bd b { color: #a04a14; font-size: 12px; }
+  .p-stamp { width: 62px; height: 62px; margin-top: 10px; border-radius: 50%;
+    border: 3px solid rgba(195,42,32,.85); color: rgba(195,42,32,.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 900; letter-spacing: 2px; line-height: 1.25;
+    transform: rotate(-8deg); background: rgba(255,70,50,.05);
+    box-shadow: 0 0 10px rgba(195,42,32,.25); }
+
+/* ===== 卡片跑马灯 ===== */
+  .card-sec { margin-top: 18px; }
+  .m-title { font-size: 13px; font-weight: 900; letter-spacing: 3px; color: #cffafe; text-align: center; margin-bottom: 10px; }
+  .marquee { overflow: hidden; position: relative; }
+  #medalSec .marquee .track { animation-duration: 20s; }
+  #cardSec .marquee .track { animation-duration: 25s; }
+  .marquee .track { display: flex; gap: 8px; width: max-content; animation: marqueeL 40s linear infinite; }
+  .marquee.rev .track { animation-name: marqueeR; }
+  @keyframes marqueeL { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes marqueeR { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  .mq { flex: none; width: 62px; height: 90px; border-radius: 9px; overflow: hidden; cursor: pointer;
+    border: 2px solid rgba(110,231,245,.7); box-shadow: 0 6px 16px rgba(0,0,0,.4); background: #0b1634; }
+  .mq img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mq.locked { filter: grayscale(1) brightness(.68); opacity: .8; box-shadow: none; }
+
+  .lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(10,8,16,.88); display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+  .lightbox.show { display: flex; animation: hzPageIn .25s ease; }
+  .lightbox img { width: min(340px, 78vw); border-radius: 16px; border: 3px solid rgba(110,231,245,.8); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .lightbox .lb-name { color: #cffafe; font-size: 17px; font-weight: 900; letter-spacing: 2px; }
+  .empty { padding: 90px 20px; text-align: center; color: rgba(160,200,235,.8); font-size: 15px; font-weight: 800; letter-spacing: 2px; }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070e26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="cosmic-theme.css">
+<!-- yufeng 共享侧栏：样式与脚本单一来源 https://yufeng-8x3.pages.dev -->
+<link rel="stylesheet" href="./rail-host.css">
+<link rel="preload" as="style" href="https://yufeng-8x3.pages.dev/rail.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://yufeng-8x3.pages.dev/rail.css"></noscript>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://yufeng-8x3.pages.dev/rail.js';
+  s.setAttribute('data-current', 'cosmic-hanzi');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<script>
+  /* 星辰识字 · 全局加载菊花（无背景版）：
+     仅中间小圆卡菊花，不遮挡页面；页面就绪淡出；返回/前进时自动清理，不会卡住 */
+  (function () {
+    var isIndex = /(?:^|\/)index\.html$/.test(location.pathname) || location.pathname === '/';
+    var SEEN = !isIndex;
+    if (isIndex) {
+      try { SEEN = localStorage.getItem('hz_splash_seen') === '1'; } catch (e) {}
+      if (!SEEN) return;
+    }
+    if (window.__hzLoadingDone) return; window.__hzLoadingDone = true;
+    var css = '.hz-loading{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:none;transition:opacity .35s ease;opacity:1}.hz-loading.hide{opacity:0}.hz-loading .hz-box{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:20px;background:rgba(10,18,34,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.25)}.hz-loading svg{width:52px;height:52px}.hz-loading .hz-t{color:#dbe6ff;font-size:12px;letter-spacing:2px;margin-top:10px}@keyframes hzLSpin{to{transform:rotate(360deg)}}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var el = null;
+    function show() {
+      if (el && el.parentNode) return;
+      var dots = '';
+      for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180; dots += '<circle cx="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" cy="' + (50 - 34 * Math.cos(a)).toFixed(1) + '" r="6.5" fill="#6ee7f5" opacity="' + (0.15 + 0.85 * i / 12).toFixed(2) + '"/>'; }
+      el = document.createElement('div');
+      el.className = 'hz-loading';
+      el.innerHTML = '<div class="hz-box"><svg viewBox="0 0 100 100" style="animation:hzLSpin 1s linear infinite">' + dots + '</svg><div class="hz-t">加载中…</div></div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    function done() {
+      if (!el || !el.parentNode || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); el = null; }, 400);
+    }
+    show();
+    function onReady() { setTimeout(done, 150); }
+    if (document.readyState === 'complete') { setTimeout(done, 100); }
+    else if (document.readyState === 'interactive') { setTimeout(onReady, 150); }
+    else { document.addEventListener('DOMContentLoaded', onReady); }
+  })();
+  </script>
+  <div class="bg"></div><div class="shade-top"></div>
+  <div class="wrap">
+    <header class="topbar home-actions">
+      <div class="back" onclick="history.back()"></div>
+      <div class="top-title">毕 业 证 书</div>
+    </header>
+    <div class="stage" id="stage"></div>
+    <div class="card-sec medal-sec" id="medalSec"></div>
+    <div class="card-sec" id="cardSec"></div>
+  </div>
+  <div class="lightbox" id="lb" onclick="this.classList.remove('show')">
+    <img id="lbImg" alt=""><div class="lb-name" id="lbName"></div>
+  </div>
+<script src="game-rules.js"></script>
+<script src="medal-data.js"></script>
+<script src="atlas-data.js"></script>
+<script src="atlas-engine.js"></script>
+<script>
+  var AVATARS = {
+    ultraman_gold:'avatars/ultraman_gold.webp', warrior_gold:'avatars/warrior_gold.webp',
+    warrior_fire:'avatars/warrior_fire.webp', warrior_wind:'avatars/warrior_wind.webp',
+    girl_moon:'avatars/girl_moon.webp', girl_sakura:'avatars/girl_sakura.webp',
+    girl_star:'avatars/girl_star.webp', golden:'avatars/ultraman_gold.webp',
+  };
+  var STORE = 'hz_users', CUR = 'hz_current';
+  function loadUser() {
+    try {
+      var u = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!Array.isArray(u) || !u.length) u = [];
+      var cur = localStorage.getItem(CUR) || '';
+      var found = null;
+      for (var i = 0; i < u.length; i++) if (u[i].name === cur) found = u[i];
+      if (!found && u.length) found = u[0];
+      return { list: u, cur: found };
+    } catch (e) { return { list: [], cur: null }; }
+  }
+  var d = loadUser(), uName = '小朋友', uAvatar = AVATARS.warrior_gold;
+  if (d.cur) { uName = d.cur.name; uAvatar = AVATARS[d.cur.avatar] || AVATARS.warrior_gold; }
+  var ok = (window.GAME && GAME.stats) ? GAME.stats().ok : 0;
+  var TOTAL_CHARS = (window.WORD_BANK && WORD_BANK.all) ? WORD_BANK.all.length : 2536;
+  var allPassed = ok >= TOTAL_CHARS;
+  var gradText = allPassed ? '恭喜毕业' : '尚未毕业，继续努力';
+  var gradColor = allPassed ? '#2e6be6' : '#8fa8cc';
+  var got = (window.MEDAL_GOT) ? MEDAL_GOT(ok) : [];
+  var medalsAll = window.MEDALS || [];
+  var allCards = (window.ATLAS && ATLAS.cards) || [];
+  var gotNos = {}, ownedNos = {};
+  got.forEach(function (m) { gotNos[m[0]] = 1; });
+  var cards = [];
+  if (d.cur) {
+    var gotIds = ATLAS_ENGINE.getGot(d.cur.name);
+    var byId = {};
+    allCards.forEach(function (c) { byId[c.id] = c; });
+    cards = gotIds.map(function (id) { return byId[id]; }).filter(Boolean);
+  }
+  cards.forEach(function (c) { ownedNos[c.id] = 1; });
+  function openItem(src, name) {
+    document.getElementById('lbImg').src = src;
+    document.getElementById('lbName').textContent = name;
+    document.getElementById('lb').classList.add('show');
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function openCard(c) { if (c) openItem(c.big || c.thumb, c.name + ' · ' + c.diameterText); }
+  function openMedal(m) { openItem(m[2], 'NO.' + m[0] + ' · ' + m[1]); }
+
+  function build() {
+    var stage = document.getElementById('stage'), medalSec = document.getElementById('medalSec'), cardSec = document.getElementById('cardSec');
+    if (!d.cur) {
+      stage.innerHTML = '<div class="empty">还没有账号，先创建账号<br>再来看毕业证书吧</div>';
+      medalSec.innerHTML = ''; cardSec.innerHTML = ''; return;
+    }
+    // 卷轴 + 毕业文案
+    stage.innerHTML =
+      '<div class="scroll-title" style="color:' + gradColor + '">' + gradText + '</div>' +
+      '<div class="podium"><img src="' + uAvatar + '" alt=""></div>' +
+      '<div class="p-nm">' + esc(uName.indexOf('小朋友') > -1 ? uName : uName + ' 小朋友') + '</div>' +
+      (allPassed ? '<div class="p-bd">特此证明 · 已认读 <b>' + ok + '</b> 个汉字 · 光荣毕业</div>' +
+      '<div class="p-stamp">星 辰<br>识 字</div>' : '');
+    // 勋章跑马灯：与卡片同形式，三行，双份无缝，未获得灰显
+    var mrow1 = '', mrow2 = '', mrow3 = '', gi = 0, mk;
+    for (gi = 0; gi < medalsAll.length; gi++) {
+      mk = medalsAll[gi];
+      var mg = '<div class="mg' + (gotNos[mk[0]] ? '' : ' locked') + '" onclick="openMedal(MEDALS[' + gi + '])"><img src="' + mk[2] + '" alt=""></div>';
+      if (gi % 3 === 0) mrow1 += mg; else if (gi % 3 === 1) mrow2 += mg; else mrow3 += mg;
+    }
+    medalSec.innerHTML =
+      '<div class="m-title">星 徽 章 · 已获 ' + got.length + ' / 共 ' + medalsAll.length + ' 枚</div>' +
+      '<div class="marquee"><div class="track">' + mrow1 + mrow1 + '</div></div>' +
+      '<div class="marquee rev" style="margin-top:8px"><div class="track">' + mrow2 + mrow2 + '</div></div>' +
+      '<div class="marquee" style="margin-top:8px"><div class="track">' + mrow3 + mrow3 + '</div></div>';
+    // 卡片跑马灯：三行，全部卡片重复一遍做无缝
+    var row1 = '', row2 = '', row3 = '', k;
+    for (k = 0; k < allCards.length; k++) {
+      var c = allCards[k];
+      var mq = '<div class="mq' + (ownedNos[c.id] ? '' : ' locked') + '" onclick="openCard(ATLAS.cards[' + k + '])"><img src="' + c.thumb + '" alt=""></div>';
+      if (k % 3 === 0) row1 += mq; else if (k % 3 === 1) row2 += mq; else row3 += mq;
+    }
+    cardSec.innerHTML =
+      '<div class="m-title">天 体 图 鉴 · 已获 ' + cards.length + ' / 共 ' + allCards.length + ' 张</div>' +
+      '<div class="marquee"><div class="track">' + row1 + row1 + '</div></div>' +
+      '<div class="marquee rev" style="margin-top:8px"><div class="track">' + row2 + row2 + '</div></div>' +
+      '<div class="marquee" style="margin-top:8px"><div class="track">' + row3 + row3 + '</div></div>';  }
+  build();
+</script>
+</body>
+</html>
